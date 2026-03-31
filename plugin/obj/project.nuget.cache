@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "Aecclp0X7iw=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\reddy\\OneDrive\\Desktop\\CADX\\plugin\\CadxPlugin.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\reddy\\.nuget\\packages\\microsoft.web.webview2\\1.0.3856.49\\microsoft.web.webview2.1.0.3856.49.nupkg.sha512"
+  ],
+  "logs": []
+}

@@ -1,0 +1,95 @@
+{
+  "project_name": "3-Floor Duplex House",
+  "description": "Standard 3-floor duplex with parking, living spaces, bedrooms, and terrace",
+  "wall_thickness": 150,
+  "total_width": 12000,
+  "total_depth": 10000,
+  "unit": "mm",
+  "standard": "NBC India",
+  "floors": [
+    {
+      "floor_number": 0,
+      "floor_name": "Ground Floor",
+      "height_mm": 3200,
+      "offset_y": 0,
+      "rooms": [
+        {"name": "Living Room",  "x": 0,    "y": 0,    "width": 5000, "height": 4000},
+        {"name": "Kitchen",      "x": 5150, "y": 0,    "width": 3500, "height": 3000},
+        {"name": "Dining",       "x": 5150, "y": 3150, "width": 3500, "height": 2850},
+        {"name": "Bedroom 1",    "x": 0,    "y": 4150, "width": 4000, "height": 3500},
+        {"name": "Bathroom 1",   "x": 4150, "y": 4150, "width": 2000, "height": 2000},
+        {"name": "Entrance",     "x": 8800, "y": 0,    "width": 3200, "height": 2500},
+        {"name": "Staircase",    "x": 8800, "y": 2650, "width": 3200, "height": 3500},
+        {"name": "Parking",      "x": 0,    "y": 7800, "width": 6000, "height": 2200}
+      ],
+      "doors": [
+        {"room": "Living Room",  "wall": "south", "offset": 2000, "width": 900},
+        {"room": "Kitchen",      "wall": "west",  "offset": 1000, "width": 900},
+        {"room": "Bedroom 1",    "wall": "south", "offset": 1500, "width": 900},
+        {"room": "Bathroom 1",   "wall": "south", "offset": 500,  "width": 750},
+        {"room": "Entrance",     "wall": "south", "offset": 1000, "width": 1200}
+      ],
+      "windows": [
+        {"room": "Living Room",  "wall": "west",  "offset": 1500, "width": 1200},
+        {"room": "Kitchen",      "wall": "north", "offset": 1000, "width": 1000},
+        {"room": "Bedroom 1",    "wall": "west",  "offset": 1200, "width": 1200},
+        {"room": "Bedroom 1",    "wall": "north", "offset": 1200, "width": 1000}
+      ]
+    },
+    {
+      "floor_number": 1,
+      "floor_name": "First Floor",
+      "height_mm": 3200,
+      "offset_y": 12000,
+      "rooms": [
+        {"name": "Master Bedroom", "x": 0,    "y": 0,    "width": 5000, "height": 4500},
+        {"name": "Bedroom 2",      "x": 5150, "y": 0,    "width": 3800, "height": 3500},
+        {"name": "Bedroom 3",      "x": 0,    "y": 4650, "width": 4000, "height": 3000},
+        {"name": "Bathroom 2",     "x": 5150, "y": 3650, "width": 2500, "height": 2500},
+        {"name": "Bathroom 3",     "x": 4150, "y": 4650, "width": 2000, "height": 2000},
+        {"name": "Balcony",        "x": 9000, "y": 0,    "width": 3000, "height": 2500},
+        {"name": "Staircase",      "x": 8800, "y": 2650, "width": 3200, "height": 3500},
+        {"name": "Hall",           "x": 0,    "y": 7800, "width": 12000,"height": 2200}
+      ],
+      "doors": [
+        {"room": "Master Bedroom", "wall": "east",  "offset": 2000, "width": 900},
+        {"room": "Bedroom 2",      "wall": "south", "offset": 1500, "width": 900},
+        {"room": "Bedroom 3",      "wall": "east",  "offset": 1200, "width": 900},
+        {"room": "Bathroom 2",     "wall": "west",  "offset": 800,  "width": 750},
+        {"room": "Bathroom 3",     "wall": "south", "offset": 500,  "width": 750}
+      ],
+      "windows": [
+        {"room": "Master Bedroom", "wall": "west",  "offset": 1800, "width": 1500},
+        {"room": "Master Bedroom", "wall": "north", "offset": 1500, "width": 1200},
+        {"room": "Bedroom 2",      "wall": "north", "offset": 1200, "width": 1200},
+        {"room": "Bedroom 3",      "wall": "west",  "offset": 1200, "width": 1200},
+        {"room": "Balcony",        "wall": "north", "offset": 500,  "width": 2000}
+      ]
+    },
+    {
+      "floor_number": 2,
+      "floor_name": "Second Floor",
+      "height_mm": 3200,
+      "offset_y": 24000,
+      "rooms": [
+        {"name": "Bedroom 4",  "x": 0,    "y": 0,    "width": 5000, "height": 4000},
+        {"name": "Study Room", "x": 5150, "y": 0,    "width": 3500, "height": 3500},
+        {"name": "Terrace",    "x": 0,    "y": 4150, "width": 8800, "height": 5850},
+        {"name": "Bathroom 4", "x": 5150, "y": 3650, "width": 2000, "height": 2000},
+        {"name": "Staircase",  "x": 8800, "y": 0,    "width": 3200, "height": 3500},
+        {"name": "Utility",    "x": 8800, "y": 3650, "width": 3200, "height": 2500}
+      ],
+      "doors": [
+        {"room": "Bedroom 4",  "wall": "east",  "offset": 1500, "width": 900},
+        {"room": "Study Room", "wall": "south", "offset": 1200, "width": 900},
+        {"room": "Bathroom 4", "wall": "south", "offset": 500,  "width": 750},
+        {"room": "Utility",    "wall": "west",  "offset": 1000, "width": 900}
+      ],
+      "windows": [
+        {"room": "Bedroom 4",  "wall": "west",  "offset": 1800, "width": 1500},
+        {"room": "Study Room", "wall": "north", "offset": 1000, "width": 1200},
+        {"room": "Terrace",    "wall": "west",  "offset": 3000, "width": 2000}
+      ]
+    }
+  ]
+}

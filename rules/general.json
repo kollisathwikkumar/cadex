@@ -1,0 +1,13 @@
+{
+    "name": "General CAD Rules",
+    "description": "Generic checks applicable to any CAD drawing",
+    "min_room_area_sqm": 4.0,
+    "min_wall_thickness_mm": 100,
+    "max_wall_thickness_mm": 500,
+    "min_door_width_mm": 600,
+    "max_door_width_mm": 2000,
+    "required_layers": [],
+    "layer_name_pattern": "^[A-Za-z][A-Za-z0-9_ -]*$",
+    "max_room_aspect_ratio": 4.0,
+    "unit_scale": 1.0
+}

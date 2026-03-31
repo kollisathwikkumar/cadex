@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CADX Validation Report — c:/Users/reddy/OneDrive/Desktop/CADX/sample_drawings/test_house.dxf</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, sans-serif; background: #0d1117; color: #c9d1d9; padding: 24px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    h1 { color: #58a6ff; font-size: 24px; margin-bottom: 8px; }
+    h2 { color: #8b949e; font-size: 18px; margin: 24px 0 12px; }
+    .header { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 24px; }
+    .status { display: inline-block; padding: 4px 16px; border-radius: 16px; color: white; font-weight: bold; background: #e74c3c; }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+    .summary-card { background: #21262d; border: 1px solid #30363d; border-radius: 8px; padding: 16px; text-align: center; }
+    .summary-card .number { font-size: 32px; font-weight: bold; }
+    .summary-card .label { font-size: 12px; color: #8b949e; text-transform: uppercase; }
+    .critical .number { color: #e74c3c; }
+    .warning .number { color: #f39c12; }
+    .info .number { color: #3498db; }
+    .total .number { color: #58a6ff; }
+    .issue-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .issue-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .severity { color: white; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+    .check-type { font-family: monospace; color: #8b949e; }
+    .issue-id { color: #484f58; margin-left: auto; }
+    .issue-msg { margin-bottom: 8px; font-size: 14px; }
+    .issue-details, .expected-actual { display: flex; gap: 16px; font-size: 12px; color: #8b949e; margin-bottom: 4px; }
+    .suggested-fix { margin-top: 8px; padding: 8px; background: #0d1117; border-radius: 4px; font-size: 13px; }
+    .ai-analysis { margin-top: 8px; padding: 8px; background: #1a1f29; border-left: 3px solid #58a6ff; border-radius: 4px; font-size: 13px; }
+    .ai-analysis ol { padding-left: 20px; margin-top: 4px; }
+    code { background: #0d1117; padding: 1px 6px; border-radius: 3px; font-size: 12px; }
+    .meta { font-size: 12px; color: #484f58; margin-top: 24px; text-align: center; }
+    .drawing-info { font-size: 13px; color: #8b949e; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>CADX Design Validation Report</h1>
+        <div class="drawing-info">
+            Drawing: <code>c:/Users/reddy/OneDrive/Desktop/CADX/sample_drawings/test_house.dxf</code> |
+            Entities: 33 |
+            Layers: 0, Defpoints, WALLS, DOORS, WINDOWS, ROOMS, TEXT, DIMENSIONS, my walls backup |
+            Checks: 7
+        </div>
+        <div style="margin-top: 12px;">
+            Status: <span class="status">FAILED</span>
+        </div>
+    </div>
+
+    <div class="summary-grid">
+        <div class="summary-card total">
+            <div class="number">9</div>
+            <div class="label">Total Issues</div>
+        </div>
+        <div class="summary-card critical">
+            <div class="number">2</div>
+            <div class="label">Critical</div>
+        </div>
+        <div class="summary-card warning">
+            <div class="number">4</div>
+            <div class="label">Warning</div>
+        </div>
+        <div class="summary-card info">
+            <div class="number">3</div>
+            <div class="label">Info</div>
+        </div>
+    </div>
+
+    <h2>Issues (9)</h2>
+    
+        <div class="issue-card" style="border-left: 4px solid #f39c12;">
+            <div class="issue-header">
+                <span class="severity" style="background:#f39c12;">WARNING</span>
+                <span class="check-type">UNCLOSED_POLYLINE</span>
+                <span class="issue-id">#1</span>
+            </div>
+            <p class="issue-msg">Unclosed polyline on layer &#x27;ROOMS&#x27; — gap of 3000.0 units.</p>
+            <div class="issue-details">
+                <span>Layer: <code>ROOMS</code></span>
+                <span>Location: (6950, 4700)</span>
+                <span>Handle: <code>48</code></span>
+            </div>
+            <div class="expected-actual">
+                <span>Expected: Closed polyline</span>
+                <span>Actual: Open (gap=3000.0)</span>
+            </div>
+            <div class="suggested-fix">
+                <strong>Suggested Fix:</strong> Close the polyline by connecting endpoint to start point.
+            </div>
+            
+        </div>
+        <div class="issue-card" style="border-left: 4px solid #e74c3c;">
+            <div class="issue-header">
+                <span class="severity" style="background:#e74c3c;">CRITICAL</span>
+                <span class="check-type">ROOM_TOO_SMALL</span>
+                <span class="issue-id">#2</span>
+            </div>
+            <p class="issue-msg">Room area 4.0 m² is below minimum 9.5 m²</p>
+            <div class="issue-details">
+                <span>Layer: <code>ROOMS</code></span>
+                <span>Location: (1000, 5200)</span>
+                <span>Handle: <code>42</code></span>
+            </div>
+            <div class="expected-actual">
+                <span>Expected: ≥ 9.5 m²</span>
+                <span>Actual: 4.0 m²</span>
+            </div>
+            <div class="suggested-fix">
+                <strong>Suggested Fix:</strong> Increase room dimensions. Current deficit: 5.5 m².
+            </div>
+            
+        </div>
+        <div class="issue-card" style="border-left: 4px solid #f39c12;">
+            <div class="issue-header">
+                <span class="severity" style="background:#f39c12;">WARNING</span>
+                <span class="check-type">WALL_TOO_THICK</span>
+                <span class="issue-id">#3</span>
+            </div>
+            <p class="issue-msg">Wall thickness 380mm &gt; maximum 300mm</p>
+            <div class="issue-details">
+                <span>Layer: <code>WALLS</code></span>
+                <span>Location: (8890, 3100)</span>
+                <span>Handle: <code>3F</code></span>
+            </div>
+            <div class="expected-actual">
+                <span>Expected: ≤ 300mm</span>
+                <span>Actual: 380mm</span>
+            </div>
+            <div class="suggested-fix">
+                <strong>Suggested Fix:</strong> Verify wall thickness is intentional. Reduce if needed.
+            </div>
+            
+        </div>
+        <div class="issue-card" style="border-left: 4px solid #e74c3c;">
+            <div class="issue-header">
+                <span class="severity" style="background:#e74c3c;">CRITICAL</span>
+                <span class="check-type">WALL_TOO_THIN</span>
+                <span class="issue-id">#4</span>
+            </div>
+            <p class="issue-msg">Wall thickness 80mm &lt; minimum 150mm</p>
+            <div class="issue-details">
+                <span>Layer: <code>WALLS</code></span>
+                <span>Location: (9040, 3100)</span>
+                <span>Handle: <code>4C</code></span>
+            </div>
+            <div class="expected-actual">
+                <span>Expected: ≥ 150mm</span>
+                <span>Actual: 80mm</span>
+            </div>
+            <div class="suggested-fix">
+                <strong>Suggested Fix:</strong> Increase wall thickness by moving one wall line outward by 70mm.
+            </div>
+            
+        </div>
+        <div class="issue-card" style="border-left: 4px solid #3498db;">
+            <div class="issue-header">
+                <span class="severity" style="background:#3498db;">INFO</span>
+                <span class="check-type">LAYER_NAME_INVALID</span>
+                <span class="issue-id">#5</span>
+            </div>
+            <p class="issue-msg">Layer &#x27;Defpoints&#x27; doesn&#x27;t match naming convention</p>
+            <div class="issue-details">
+                <span>Layer: <code>Defpoints</code></span>
+                <span>Location: (0, 0)</span>
+                <span>Handle: <code></code></span>
+            </div>
+            <div class="expected-actual">
+                <span>Expected: Pattern: ^[A-Z][A-Z0-9_-]*$</span>
+                <span>Actual: Defpoints</span>
+            </div>
+            <div class="suggested-fix">
+                <strong>Suggested Fix:</strong> Rename layer to match convention (uppercase, no special chars).
+            </div>
+            
+        </div>
+        <div class="issue-card" style="border-left: 4px solid #3498db;">
+            <div class="issue-header">
+                <span class="severity" style="background:#3498db;">INFO</span>
+                <span class="check-type">LAYER_NAME_INVALID</span>
+                <span class="issue-id">#6</span>
+            </div>
+            <p class="issue-msg">Layer &#x27;my walls backup&#x27; doesn&#x27;t match naming convention</p>
+            <div class="issue-details">
+                <span>Layer: <code>my walls backup</code></span>
+                <span>Location: (0, 0)</span>
+                <span>Handle: <code></code></span>
+            </div>
+            <div class="expected-actual">
+                <span>Expected: Pattern: ^[A-Z][A-Z0-9_-]*$</span>
+                <span>Actual: my walls backup</span>
+            </div>
+            <div class="suggested-fix">
+                <strong>Suggested Fix:</strong> Rename layer to match convention (uppercase, no special chars).
+            </div>
+            
+        </div>
+        <div class="issue-card" style="border-left: 4px solid #f39c12;">
+            <div class="issue-header">
+                <span class="severity" style="background:#f39c12;">WARNING</span>
+                <span class="check-type">ROOM_NO_DOOR</span>
+                <span class="issue-id">#7</span>
+            </div>
+            <p class="issue-msg">Room on layer &#x27;ROOMS&#x27; has no door nearby</p>
+            <div class="issue-details">
+                <span>Layer: <code>ROOMS</code></span>
+                <span>Location: (6950, 1500)</span>
+                <span>Handle: <code>3C</code></span>
+            </div>
+            <div class="expected-actual">
+                <span>Expected: </span>
+                <span>Actual: </span>
+            </div>
+            <div class="suggested-fix">
+                <strong>Suggested Fix:</strong> Add a door opening on one of the room&#x27;s walls.
+            </div>
+            
+        </div>
+        <div class="issue-card" style="border-left: 4px solid #f39c12;">
+            <div class="issue-header">
+                <span class="severity" style="background:#f39c12;">WARNING</span>
+                <span class="check-type">ROOM_NO_DOOR</span>
+                <span class="issue-id">#8</span>
+            </div>
+            <p class="issue-msg">Room on layer &#x27;ROOMS&#x27; has no door nearby</p>
+            <div class="issue-details">
+                <span>Layer: <code>ROOMS</code></span>
+                <span>Location: (1000, 5200)</span>
+                <span>Handle: <code>42</code></span>
+            </div>
+            <div class="expected-actual">
+                <span>Expected: </span>
+                <span>Actual: </span>
+            </div>
+            <div class="suggested-fix">
+                <strong>Suggested Fix:</strong> Add a door opening on one of the room&#x27;s walls.
+            </div>
+            
+        </div>
+        <div class="issue-card" style="border-left: 4px solid #3498db;">
+            <div class="issue-header">
+                <span class="severity" style="background:#3498db;">INFO</span>
+                <span class="check-type">ROOM_NO_WINDOW</span>
+                <span class="issue-id">#9</span>
+            </div>
+            <p class="issue-msg">Room on layer &#x27;ROOMS&#x27; has no window nearby</p>
+            <div class="issue-details">
+                <span>Layer: <code>ROOMS</code></span>
+                <span>Location: (1000, 5200)</span>
+                <span>Handle: <code>42</code></span>
+            </div>
+            <div class="expected-actual">
+                <span>Expected: </span>
+                <span>Actual: </span>
+            </div>
+            <div class="suggested-fix">
+                <strong>Suggested Fix:</strong> Add a window for ventilation (min 10% of floor area per NBC).
+            </div>
+            
+        </div>
+
+    <div class="meta">
+        Generated by CADX — AI-Driven CAD Validation Agent |
+        March 30, 2026 at 01:28:41
+    </div>
+</div>
+</body>
+</html>

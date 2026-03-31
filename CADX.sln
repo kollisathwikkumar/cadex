@@ -1,0 +1,29 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "plugin", "plugin", "{7F42074E-682A-A599-6CDB-8399CB51B8EF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CadxPlugin", "plugin\CadxPlugin.csproj", "{933129A6-6AA6-DB78-F748-ABAE403D9CEE}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{933129A6-6AA6-DB78-F748-ABAE403D9CEE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{933129A6-6AA6-DB78-F748-ABAE403D9CEE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{933129A6-6AA6-DB78-F748-ABAE403D9CEE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{933129A6-6AA6-DB78-F748-ABAE403D9CEE}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{933129A6-6AA6-DB78-F748-ABAE403D9CEE} = {7F42074E-682A-A599-6CDB-8399CB51B8EF}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {229D74F0-8D65-4799-9F65-25A303E0B21C}
+	EndGlobalSection
+EndGlobal

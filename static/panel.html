@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CADX AI Agent</title>
+<style>
+  :root {
+    --bg-primary: #1e1e1e;
+    --bg-secondary: #1f1f1f;
+    --bg-tertiary: #2b2b2b;
+    --bg-input: #2f2f2f;
+    --bg-hover: #383838;
+    --text-primary: #d4d4d4;
+    --text-secondary: #8b8b8b;
+    --text-white: #e5e5e5;
+    --accent: #0078d4;
+    --accent-hover: #1a8cff;
+    --accent-dim: rgba(0,120,212,0.12);
+    --border: #333333;
+    --border-light: #3a3a3a;
+    --critical: #f14c4c;
+    --warning: #cca700;
+    --info: #3794ff;
+    --success: #89d185;
+    --user-bg: #2d2d3f;
+    --ai-bg: #262626;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  /* ─── Header ─── */
+  .header {
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .header-logo {
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .header-logo svg { width: 22px; height: 22px; }
+  .header-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-white);
+    flex: 1;
+  }
+  .status-group {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .status-pill {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 10px; color: var(--text-secondary);
+    background: var(--bg-tertiary);
+    padding: 3px 8px;
+    border-radius: 12px;
+  }
+  .status-pill .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+  }
+  .status-pill .dot.on { background: var(--success); }
+  .status-pill .dot.off { background: var(--critical); }
+
+  /* ─── Header Actions ─── */
+  .header-actions {
+    display: flex; gap: 4px; align-items: center; margin-left: 4px;
+  }
+  .header-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    width: 28px; height: 28px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    padding: 0;
+  }
+  .header-btn:hover { background: var(--bg-hover); color: var(--text-white); border-color: var(--border-light); }
+  .header-btn svg { width: 14px; height: 14px; }
+  .header-btn[title]:hover { position: relative; }
+
+  /* ─── Mode Selector ─── */
+  .mode-bar {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+    flex-shrink: 0;
+  }
+  .mode-select {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    color: var(--text-white);
+    padding: 5px 28px 5px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238b8b8b'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+  .mode-select:hover { border-color: var(--accent); }
+  .mode-select:focus { border-color: var(--accent); }
+  .mode-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-left: 12px;
+  }
+  .planning-toggle {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .planning-toggle input { display: none; }
+  .toggle-track {
+    width: 30px; height: 16px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .toggle-track::after {
+    content: '';
+    width: 12px; height: 12px;
+    background: var(--text-secondary);
+    border-radius: 50%;
+    position: absolute;
+    top: 1px; left: 1px;
+    transition: all 0.2s;
+  }
+  .planning-toggle input:checked + .toggle-track {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .planning-toggle input:checked + .toggle-track::after {
+    left: 15px;
+    background: white;
+  }
+  .planning-toggle .toggle-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .planning-toggle input:checked ~ .toggle-label {
+    color: var(--accent);
+  }
+
+  /* ─── Validation Summary Bar ─── */
+  .validation-bar {
+    display: none;
+    padding: 6px 14px;
+    background: var(--bg-tertiary);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 10px;
+    align-items: center;
+    font-size: 11px;
+  }
+  .validation-bar.visible { display: flex; }
+  .val-badge {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .val-badge.critical { background: rgba(241,76,76,0.12); color: var(--critical); }
+  .val-badge.warning { background: rgba(204,167,0,0.12); color: var(--warning); }
+  .val-badge.info { background: rgba(55,148,255,0.12); color: var(--info); }
+  .val-status {
+    margin-left: auto;
+    font-weight: 600;
+    padding: 2px 8px; border-radius: 10px;
+    font-size: 11px;
+  }
+  .val-status.FAILED { background: rgba(241,76,76,0.12); color: var(--critical); }
+  .val-status.REVIEW { background: rgba(204,167,0,0.12); color: var(--warning); }
+  .val-status.PASSED { background: rgba(137,209,133,0.12); color: var(--success); }
+
+  /* ─── Chat Area ─── */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .chat-area::-webkit-scrollbar { width: 4px; }
+  .chat-area::-webkit-scrollbar-track { background: transparent; }
+  .chat-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .chat-area::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+
+  /* Message bubbles */
+  .message {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    animation: fadeSlide 0.25s ease;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-avatar {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  .msg-avatar.ai {
+    background: linear-gradient(135deg, #0078d4, #5c2d91);
+    color: white;
+  }
+  .msg-avatar.user {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    font-size: 11px;
+  }
+
+  .msg-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .msg-sender {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 3px;
+  }
+  .msg-content {
+    background: var(--ai-bg);
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    border-top-left-radius: 2px;
+    line-height: 1.55;
+    word-wrap: break-word;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+  .message.user .msg-content {
+    background: var(--user-bg);
+    border-top-left-radius: var(--radius);
+    border-top-right-radius: 2px;
+  }
+  .msg-content strong { color: var(--text-white); }
+  .msg-content code {
+    background: rgba(255,255,255,0.07);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 12px;
+  }
+  .msg-content pre {
+    background: var(--bg-primary);
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+    margin: 8px 0;
+    font-size: 12px;
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    border: 1px solid var(--border);
+  }
+
+  /* Planning card */
+  .plan-card {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin: 8px 0;
+  }
+  .plan-card-header {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .plan-card ol {
+    padding-left: 18px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text-primary);
+  }
+  .plan-card ol li { margin-bottom: 2px; }
+  .plan-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .plan-card-btn {
+    background: var(--accent);
+    border: none;
+    color: white;
+    padding: 5px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .plan-card-btn:hover { background: var(--accent-hover); }
+  .plan-card-btn.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+  }
+  .plan-card-btn.secondary:hover { background: var(--bg-hover); }
+
+  /* Issue cards */
+  .issue-card {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    margin: 6px 0;
+    font-size: 12px;
+  }
+  .issue-card .issue-header {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+  }
+  .issue-card .sev {
+    font-size: 10px; font-weight: 700;
+    padding: 1px 6px; border-radius: 8px;
+  }
+  .issue-card .sev.CRITICAL { background: rgba(241,76,76,0.15); color: var(--critical); }
+  .issue-card .sev.WARNING { background: rgba(204,167,0,0.15); color: var(--warning); }
+  .issue-card .sev.INFO { background: rgba(55,148,255,0.15); color: var(--info); }
+  .issue-card .fix-btn {
+    margin-left: auto;
+    background: var(--accent);
+    border: none; color: white;
+    padding: 3px 10px; border-radius: 4px;
+    font-size: 11px; cursor: pointer;
+  }
+  .issue-card .fix-btn:hover { background: var(--accent-hover); }
+
+  /* Typing dots */
+  .typing {
+    display: flex; gap: 4px; padding: 4px 0;
+  }
+  .typing span {
+    width: 5px; height: 5px;
+    background: var(--text-secondary);
+    border-radius: 50%;
+    animation: bounce 1.4s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-6px); }
+  }
+
+  /* ─── Input Area ─── */
+  .input-area {
+    padding: 10px 14px 8px;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .input-box {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s;
+  }
+  .input-box:focus-within { border-color: var(--accent); }
+  .input-box textarea {
+    background: transparent;
+    border: none;
+    color: var(--text-white);
+    padding: 10px 12px 4px;
+    font-family: inherit;
+    font-size: 13px;
+    resize: none;
+    outline: none;
+    min-height: 36px;
+    max-height: 120px;
+    line-height: 1.4;
+    width: 100%;
+  }
+  .input-box textarea::placeholder { color: var(--text-secondary); }
+  .input-toolbar {
+    display: flex;
+    align-items: center;
+    padding: 4px 6px 6px;
+    gap: 4px;
+  }
+  .input-toolbar .toolbar-spacer { flex: 1; }
+  .send-btn {
+    background: var(--accent);
+    border: none;
+    color: white;
+    width: 30px; height: 30px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: var(--accent-hover); }
+  .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .send-btn svg { width: 16px; height: 16px; }
+
+  /* ─── Footer ─── */
+  .footer {
+    padding: 4px 14px 6px;
+    background: var(--bg-secondary);
+    font-size: 10px;
+    color: var(--text-secondary);
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  /* ─── Suggested prompts ─── */
+  .suggestions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .suggestion {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+  }
+  .suggestion:hover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--text-white);
+  }
+
+  @media (max-width: 400px) {
+    .mode-label { display: none; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-logo">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2L2 7l10 5 10-5-10-5z" fill="#0078d4"/>
+        <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="#0078d4" stroke-width="1.5" fill="none"/>
+      </svg>
+    </div>
+    <span class="header-title">CADX Copilot</span>
+    <div class="status-group">
+      <div class="status-pill">
+        <div class="dot" id="dot-acad"></div>
+        <span>CAD</span>
+      </div>
+      <div class="status-pill">
+        <div class="dot" id="dot-llm"></div>
+        <span>AI</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn" onclick="newChat()" title="New Chat">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M14 1H2a1 1 0 00-1 1v10a1 1 0 001 1h3l3 2 3-2h3a1 1 0 001-1V2a1 1 0 00-1-1zM7 9H4V7h3V4h2v3h3v2H9v3H7V9z"/></svg>
+      </button>
+      <button class="header-btn" onclick="clearChat()" title="Clear Chat History">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 1l-.5.5V3H2v1h1v9.5l.5.5h9l.5-.5V4h1V3h-3V1.5l-.5-.5h-5zM6 2h4v1H6V2zm-2 2h8v9H4V4zm2 2v5h1V6H6zm3 0v5h1V6H9z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mode Bar -->
+  <div class="mode-bar">
+    <select class="mode-select" id="mode-select" onchange="onModeChange()">
+      <option value="ask">Ask</option>
+      <option value="design" selected>Design</option>
+      <option value="edit">Edit Design</option>
+      <option value="validate">Validate</option>
+      <option value="fix">Fix All</option>
+      <option value="report">Report</option>
+    </select>
+    <span class="mode-label" id="mode-hint">Generate any layout from text</span>
+
+    <label class="planning-toggle">
+      <input type="checkbox" id="planning-mode" onchange="onPlanningToggle()">
+      <div class="toggle-track"></div>
+      <span class="toggle-label">Plan</span>
+    </label>
+  </div>
+
+  <!-- Validation Summary Bar -->
+  <div class="validation-bar" id="val-bar">
+    <span class="val-badge critical" id="val-crit"></span>
+    <span class="val-badge warning" id="val-warn"></span>
+    <span class="val-badge info" id="val-info"></span>
+    <span class="val-status" id="val-status"></span>
+  </div>
+
+  <!-- Chat Messages -->
+  <div class="chat-area" id="chat-area">
+    <div class="message ai">
+      <div class="msg-avatar ai">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="white"><path d="M8 1L1 5l7 3.5L15 5 8 1zM1 11l7 3.5L15 11M1 8l7 3.5L15 8" stroke="white" stroke-width="1" fill="none"/></svg>
+      </div>
+      <div class="msg-body">
+        <div class="msg-sender">CADX Copilot</div>
+        <div class="msg-content">
+          <strong>What can I help you design?</strong><br><br>
+          I can generate any type of layout directly in AutoCAD — buildings, hospitals, restaurants, schools, parking lots, or anything you describe.
+          <div class="suggestions">
+            <div class="suggestion" onclick="useSuggestion('Design a 3BHK duplex house with 2 floors')">Design a 3BHK duplex house with 2 floors</div>
+            <div class="suggestion" onclick="useSuggestion('Design a 50-bed hospital ground floor')">Design a 50-bed hospital ground floor</div>
+            <div class="suggestion" onclick="useSuggestion('Design a modern restaurant with bar and private dining')">Design a modern restaurant with bar and private dining</div>
+            <div class="suggestion" onclick="useSuggestion('Design a gym with cardio, weights, yoga studio and locker rooms')">Design a gym with cardio, weights, yoga studio and locker rooms</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input Area -->
+  <div class="input-area">
+    <div class="input-box">
+      <textarea id="msg-input" rows="1" placeholder="Describe what you want to design..."
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <div class="input-toolbar">
+        <span style="font-size:11px;color:var(--text-secondary)" id="input-mode-label">Design mode</span>
+        <div class="toolbar-spacer"></div>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Send (Enter)">
+          <svg viewBox="0 0 16 16" fill="white"><path d="M1 1.5l14 6.5-14 6.5V9l10-1-10-1V1.5z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">CADX v3.0 — AI-Driven Design Intelligence for AutoCAD</div>
+
+<script>
+const API = window.location.origin || 'http://127.0.0.1:8001';
+let isProcessing = false;
+let pendingPlan = null;
+
+const MODE_HINTS = {
+  ask:      'Ask any CAD or architecture question',
+  design:   'Generate any layout from text',
+  edit:     'Add, remove, or change parts of current design',
+  validate: 'Check current drawing for issues',
+  fix:      'Auto-fix all detected problems',
+  report:   'Generate validation report'
+};
+
+const MODE_PLACEHOLDERS = {
+  ask:      'Ask CADX anything...',
+  design:   'Describe what you want to design...',
+  edit:     'What do you want to add or change?',
+  validate: 'Press Enter to validate current drawing',
+  fix:      'Press Enter to fix all issues',
+  report:   'Press Enter to generate report'
+};
+
+// ─── Utility ───
+function $(id) { return document.getElementById(id); }
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function scrollToBottom() {
+  const area = $('chat-area');
+  requestAnimationFrame(() => { area.scrollTop = area.scrollHeight; });
+}
+
+// ─── New Chat / Clear Chat ───
+function getWelcomeHTML() {
+  return '<div class="message ai">' +
+    '<div class="msg-avatar ai">' +
+      '<svg viewBox="0 0 16 16" width="14" height="14" fill="white"><path d="M8 1L1 5l7 3.5L15 5 8 1zM1 11l7 3.5L15 11M1 8l7 3.5L15 8" stroke="white" stroke-width="1" fill="none"/></svg>' +
+    '</div>' +
+    '<div class="msg-body">' +
+      '<div class="msg-sender">CADX Copilot</div>' +
+      '<div class="msg-content">' +
+        '<strong>What can I help you design?</strong><br><br>' +
+        'I can generate any type of layout directly in AutoCAD \u2014 buildings, hospitals, restaurants, schools, parking lots, or anything you describe.' +
+        '<div class="suggestions">' +
+          '<div class="suggestion" onclick="useSuggestion(\'Design a 3BHK duplex house with 2 floors\')">Design a 3BHK duplex house with 2 floors</div>' +
+          '<div class="suggestion" onclick="useSuggestion(\'Design a 50-bed hospital ground floor\')">Design a 50-bed hospital ground floor</div>' +
+          '<div class="suggestion" onclick="useSuggestion(\'Design a modern restaurant with bar and private dining\')">Design a modern restaurant with bar and private dining</div>' +
+          '<div class="suggestion" onclick="useSuggestion(\'Design a gym with cardio, weights, yoga studio and locker rooms\')">Design a gym with cardio, weights, yoga studio and locker rooms</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function newChat() {
+  if (isProcessing) return;
+  var area = $('chat-area');
+  area.innerHTML = getWelcomeHTML();
+  // Reset state
+  pendingPlan = null;
+  $('val-bar').className = 'validation-bar';
+  $('mode-select').value = 'design';
+  onModeChange();
+  $('msg-input').value = '';
+  $('msg-input').focus();
+  // Clear last plan on server
+  api('/clear-plan', 'POST');
+}
+
+function clearChat() {
+  if (isProcessing) return;
+  var area = $('chat-area');
+  area.innerHTML = getWelcomeHTML();
+  pendingPlan = null;
+  $('val-bar').className = 'validation-bar';
+  $('msg-input').value = '';
+  $('msg-input').focus();
+}
+
+function useSuggestion(text) {
+  $('msg-input').value = text;
+  $('mode-select').value = 'design';
+  onModeChange();
+  sendMessage();
+}
+
+function onModeChange() {
+  const mode = $('mode-select').value;
+  $('mode-hint').textContent = MODE_HINTS[mode] || '';
+  $('msg-input').placeholder = MODE_PLACEHOLDERS[mode] || 'Ask CADX anything...';
+  $('input-mode-label').textContent = mode.charAt(0).toUpperCase() + mode.slice(1) + ' mode';
+}
+
+function onPlanningToggle() {
+  const on = $('planning-mode').checked;
+  $('input-mode-label').textContent = on
+    ? 'Planning — will show plan before executing'
+    : $('mode-select').value.charAt(0).toUpperCase() + $('mode-select').value.slice(1) + ' mode';
+}
+
+function addMessage(role, html) {
+  const area = $('chat-area');
+  const isAI = role === 'ai';
+  const div = document.createElement('div');
+  div.className = 'message ' + role;
+  div.innerHTML = `
+    <div class="msg-avatar ${role}">${isAI
+      ? '<svg viewBox="0 0 16 16" width="14" height="14" fill="white"><path d="M8 1L1 5l7 3.5L15 5 8 1zM1 11l7 3.5L15 11M1 8l7 3.5L15 8" stroke="white" stroke-width="1" fill="none"/></svg>'
+      : '&#128100;'}</div>
+    <div class="msg-body">
+      <div class="msg-sender">${isAI ? 'CADX Copilot' : 'You'}</div>
+      <div class="msg-content">${html}</div>
+    </div>`;
+  area.appendChild(div);
+  scrollToBottom();
+  return div;
+}
+
+function addTyping() {
+  const area = $('chat-area');
+  const div = document.createElement('div');
+  div.className = 'message ai';
+  div.id = 'typing-indicator';
+  div.innerHTML = `
+    <div class="msg-avatar ai">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="white"><path d="M8 1L1 5l7 3.5L15 5 8 1zM1 11l7 3.5L15 11M1 8l7 3.5L15 8" stroke="white" stroke-width="1" fill="none"/></svg>
+    </div>
+    <div class="msg-body">
+      <div class="msg-sender">CADX Copilot</div>
+      <div class="msg-content"><div class="typing"><span></span><span></span><span></span></div></div>
+    </div>`;
+  area.appendChild(div);
+  scrollToBottom();
+}
+
+function removeTyping() {
+  const el = $('typing-indicator');
+  if (el) el.remove();
+}
+
+function setProcessing(on) {
+  isProcessing = on;
+  $('send-btn').disabled = on;
+}
+
+// ─── API ───
+async function api(endpoint, method, body) {
+  try {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const r = await fetch(API + endpoint, opts);
+    if (!r.ok) throw new Error(await r.text());
+    return await r.json();
+  } catch (e) {
+    return { error: e.message || 'Connection failed' };
+  }
+}
+
+// ─── Status ───
+async function checkStatus() {
+  try {
+    const d = await api('/status', 'GET');
+    $('dot-acad').className = 'dot ' + (d.autocad_connected ? 'on' : 'off');
+    $('dot-acad').parentElement.title = d.autocad_connected
+      ? 'AutoCAD: ' + (d.autocad_drawing || 'Connected')
+      : 'AutoCAD: Disconnected';
+    const llmOk = d.llm && (d.llm.ollama_available || d.llm.nvidia_available);
+    $('dot-llm').className = 'dot ' + (llmOk ? 'on' : 'off');
+  } catch (e) {
+    $('dot-acad').className = 'dot off';
+    $('dot-llm').className = 'dot off';
+  }
+}
+
+// ─── Planning Mode ───
+function buildPlanCard(prompt, steps) {
+  let stepsHtml = steps.map(s => '<li>' + s + '</li>').join('');
+  return '<div class="plan-card">' +
+    '<div class="plan-card-header">' +
+      '<svg width="14" height="14" viewBox="0 0 16 16" fill="var(--accent)"><path d="M8 1a7 7 0 110 14A7 7 0 018 1zm0 1a6 6 0 100 12A6 6 0 008 2zm-.5 3h1v4h-1V5zm0 5h1v1h-1v-1z"/></svg>' +
+      'Plan' +
+    '</div>' +
+    '<ol>' + stepsHtml + '</ol>' +
+    '<div class="plan-card-actions">' +
+      '<button class="plan-card-btn" onclick="executePlan()">Execute</button>' +
+      '<button class="plan-card-btn secondary" onclick="discardPlan()">Discard</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function generatePlanSteps(mode, prompt) {
+  if (mode === 'design') {
+    return [
+      'Detect design type from your prompt',
+      'Load domain knowledge (entity sizes, layout principles)',
+      'Clear any existing design from AutoCAD',
+      'Generate layout JSON via AI — entities, positions, doors, windows',
+      'Validate geometry — check overlaps, boundaries, clearances',
+      'Self-correct if validation fails (up to 2 retries)',
+      'Draw final layout in AutoCAD'
+    ];
+  } else if (mode === 'edit') {
+    return [
+      'Read existing design from memory',
+      'Send design + your modification to AI',
+      'AI modifies only what you asked — keeps everything else',
+      'Validate modified layout geometry',
+      'Clear old drawing from AutoCAD',
+      'Draw updated layout in AutoCAD'
+    ];
+  } else if (mode === 'validate') {
+    return [
+      'Connect to AutoCAD and read drawing entities via COM',
+      'Load validation rules (sizes, overlaps, code compliance)',
+      'Check every entity — dimensions, spacing, missing elements',
+      'Report issues with severity: critical / warning / info'
+    ];
+  } else if (mode === 'fix') {
+    return [
+      'Load last validation results',
+      'Generate AI fix for each critical and warning issue',
+      'Send AutoCAD commands to apply each fix',
+      'Report results'
+    ];
+  } else if (mode === 'report') {
+    return [
+      'Compile validation summary and issue list',
+      'Generate styled HTML report',
+      'Provide download link'
+    ];
+  }
+  return ['Process your request via AI'];
+}
+
+async function executePlan() {
+  if (!pendingPlan) return;
+  const { mode, prompt } = pendingPlan;
+  pendingPlan = null;
+  // Disable the buttons
+  document.querySelectorAll('.plan-card-btn').forEach(b => b.disabled = true);
+
+  if (mode === 'design') await doDesign(prompt);
+  else if (mode === 'edit') await doModify(prompt);
+  else if (mode === 'validate') await doValidate();
+  else if (mode === 'fix') await doFixAll();
+  else if (mode === 'report') await doReport();
+}
+
+function discardPlan() {
+  pendingPlan = null;
+  addMessage('ai', 'Plan discarded.');
+  setProcessing(false);
+}
+
+// ─── Validate ───
+async function doValidate() {
+  setProcessing(true);
+  addTyping();
+  const d = await api('/validate', 'POST', { rules_file: 'residential.json' });
+  removeTyping();
+
+  if (d.error) {
+    addMessage('ai', '<span style="color:var(--critical)">Validation failed:</span> ' + d.error);
+    setProcessing(false);
+    return;
+  }
+
+  const s = d.summary || {};
+  const issues = d.issues || [];
+
+  const bar = $('val-bar');
+  bar.className = 'validation-bar visible';
+  $('val-crit').textContent = (s.critical || 0) + ' critical';
+  $('val-warn').textContent = (s.warning || 0) + ' warning';
+  $('val-info').textContent = (s.info || 0) + ' info';
+  const valSt = $('val-status');
+  valSt.textContent = s.status || 'UNKNOWN';
+  valSt.className = 'val-status ' + (s.status || '');
+
+  let html = '<strong>Validation Complete</strong><br>' +
+    'Found <strong>' + issues.length + '</strong> issues (' +
+    (s.critical || 0) + ' critical, ' + (s.warning || 0) + ' warnings, ' + (s.info || 0) + ' info)<br>';
+
+  issues.forEach(function(i) {
+    html += '<div class="issue-card">' +
+      '<div class="issue-header">' +
+        '<span class="sev ' + i.severity + '">' + i.severity + '</span>' +
+        '<span>' + i.check + '</span>' +
+        '<button class="fix-btn" onclick="doFixOne(' + i.id + ')">Fix</button>' +
+      '</div>' +
+      '<div>' + i.message + '</div>' +
+      (i.suggested_fix ? '<div style="color:var(--text-secondary);margin-top:3px;font-size:11px">&rarr; ' + i.suggested_fix + '</div>' : '') +
+    '</div>';
+  });
+
+  addMessage('ai', html);
+  setProcessing(false);
+}
+
+// ─── Fix ───
+async function doFixOne(issueId) {
+  setProcessing(true);
+  addMessage('user', 'Fix issue #' + issueId);
+  addTyping();
+  const d = await api('/fix', 'POST', { issue_id: issueId });
+  removeTyping();
+
+  if (d.error) {
+    addMessage('ai', '<span style="color:var(--critical)">' + d.error + '</span>');
+  } else {
+    const fix = d.fix || {};
+    let html = '<strong>Fixed Issue #' + issueId + '</strong><br>';
+    html += fix.explanation || 'Fix applied';
+    if (d.applied) html += '<br><br><span style="color:var(--success)">Applied to AutoCAD</span>';
+    if (fix.commands && fix.commands.length) {
+      html += '<pre>' + fix.commands.join('\n') + '</pre>';
+    }
+    addMessage('ai', html);
+  }
+  setProcessing(false);
+}
+
+async function doFixAll() {
+  setProcessing(true);
+  addTyping();
+  const d = await api('/fix-all', 'POST');
+  removeTyping();
+
+  if (d.error) {
+    addMessage('ai', '<span style="color:var(--critical)">' + d.error + '</span>');
+  } else {
+    const fixed = d.fixed || [];
+    const applied = fixed.filter(function(f) { return f.applied; }).length;
+    addMessage('ai', '<strong>Fix All Complete</strong><br>' + applied + '/' + fixed.length + ' fixes applied to AutoCAD.');
+  }
+  setProcessing(false);
+}
+
+// ─── Design ───
+async function doDesign(prompt) {
+  setProcessing(true);
+  addTyping();
+  const d = await api('/design', 'POST', { prompt: prompt });
+  removeTyping();
+
+  if (d.error) {
+    addMessage('ai', '<span style="color:var(--critical)">Design failed:</span> ' + d.error);
+  } else {
+    const plan = d.plan || {};
+    const floors = plan.floors || [];
+    const entities = floors.reduce(function(n, f) { return n + (f.rooms || []).length; }, 0);
+    const doors = floors.reduce(function(n, f) { return n + (f.doors || []).length; }, 0);
+    const dtype = plan.design_type || 'custom';
+    const typeLabels = {building:'Building',office:'Office',warehouse:'Warehouse',site_plan:'Site Plan',hospital:'Hospital',restaurant:'Restaurant',school:'School',retail:'Retail Store',gym:'Gym/Fitness',parking:'Parking',custom:'Custom'};
+    const tl = typeLabels[dtype] || dtype;
+
+    addMessage('ai',
+      '<strong>' + tl + ': ' + (plan.project_name || 'Design') + '</strong><br><br>' +
+      '<span style="color:var(--text-secondary)">Type</span> &nbsp;' + tl + '<br>' +
+      '<span style="color:var(--text-secondary)">Floors</span> &nbsp;' + floors.length + '<br>' +
+      '<span style="color:var(--text-secondary)">Zones</span> &nbsp;' + entities + '<br>' +
+      '<span style="color:var(--text-secondary)">Doors</span> &nbsp;' + doors + '<br>' +
+      '<span style="color:var(--text-secondary)">Canvas</span> &nbsp;' + (plan.total_width || 0) + ' &times; ' + (plan.total_depth || 0) + ' mm<br><br>' +
+      '<span style="color:var(--success)">Drawn in AutoCAD.</span> Use <code>ZOOM E</code> to view.' +
+      '<br><br><span style="color:var(--text-secondary)">Switch to <strong>Edit Design</strong> mode to add or change parts.</span>');
+  }
+  setProcessing(false);
+}
+
+// ─── Modify Existing Design ───
+async function doModify(instruction) {
+  setProcessing(true);
+  addTyping();
+  const d = await api('/modify', 'POST', { instruction: instruction });
+  removeTyping();
+
+  if (d.error) {
+    if (d.error.indexOf('No existing design') !== -1) {
+      addMessage('ai', '<span style="color:var(--warning)">No existing design to modify.</span> Use <strong>Design</strong> mode to create one first.');
+    } else {
+      addMessage('ai', '<span style="color:var(--critical)">Modification failed:</span> ' + d.error);
+    }
+  } else {
+    const plan = d.plan || {};
+    const floors = plan.floors || [];
+    const entities = floors.reduce(function(n, f) { return n + (f.rooms || []).length; }, 0);
+    const doors = floors.reduce(function(n, f) { return n + (f.doors || []).length; }, 0);
+    const dtype = plan.design_type || 'custom';
+    const typeLabels = {building:'Building',office:'Office',warehouse:'Warehouse',site_plan:'Site Plan',hospital:'Hospital',restaurant:'Restaurant',school:'School',retail:'Retail Store',gym:'Gym/Fitness',parking:'Parking',custom:'Custom'};
+    const tl = typeLabels[dtype] || dtype;
+
+    addMessage('ai',
+      '<strong>Design Updated</strong><br><br>' +
+      '<span style="color:var(--text-secondary)">Type</span> &nbsp;' + tl + '<br>' +
+      '<span style="color:var(--text-secondary)">Floors</span> &nbsp;' + floors.length + '<br>' +
+      '<span style="color:var(--text-secondary)">Zones</span> &nbsp;' + entities + '<br>' +
+      '<span style="color:var(--text-secondary)">Doors</span> &nbsp;' + doors + '<br>' +
+      '<span style="color:var(--text-secondary)">Canvas</span> &nbsp;' + (plan.total_width || 0) + ' &times; ' + (plan.total_depth || 0) + ' mm<br><br>' +
+      '<span style="color:var(--success)">Updated in AutoCAD.</span> Old drawing cleared and replaced.');
+  }
+  setProcessing(false);
+}
+
+// ─── Report ───
+async function doReport() {
+  setProcessing(true);
+  try {
+    const r = await fetch(API + '/report');
+    if (r.ok) {
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      addMessage('ai', '<strong>Report Generated</strong><br><br>' +
+        '<a href="' + url + '" target="_blank" style="color:var(--accent);text-decoration:underline;">Open Validation Report</a>');
+    } else {
+      addMessage('ai', '<span style="color:var(--warning)">Run validation first before generating a report.</span>');
+    }
+  } catch (e) {
+    addMessage('ai', '<span style="color:var(--critical)">' + e.message + '</span>');
+  }
+  setProcessing(false);
+}
+
+// ─── Main Send ───
+async function sendMessage() {
+  if (isProcessing) return;
+  const input = $('msg-input');
+  const text = input.value.trim();
+  const mode = $('mode-select').value;
+  const planning = $('planning-mode').checked;
+
+  // Action modes that don't need text
+  if (!text && (mode === 'validate' || mode === 'fix' || mode === 'report')) {
+    var labels = { validate: 'Validate my drawing', fix: 'Fix all issues', report: 'Generate report' };
+    addMessage('user', labels[mode]);
+
+    if (planning) {
+      var steps = generatePlanSteps(mode, '');
+      pendingPlan = { mode: mode, prompt: '' };
+      addMessage('ai', buildPlanCard(labels[mode], steps));
+      return;
+    }
+
+    if (mode === 'validate') await doValidate();
+    else if (mode === 'fix') await doFixAll();
+    else if (mode === 'report') await doReport();
+    return;
+  }
+
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  addMessage('user', text);
+
+  // Planning mode: show plan before execution
+  if (planning) {
+    var effectiveMode = mode === 'ask' ? detectMode(text) : mode;
+    var planSteps = generatePlanSteps(effectiveMode, text);
+    pendingPlan = { mode: effectiveMode, prompt: text };
+    addMessage('ai', buildPlanCard(text, planSteps));
+    return;
+  }
+
+  // Execute directly
+  if (mode === 'design') {
+    await doDesign(text);
+  } else if (mode === 'edit') {
+    await doModify(text);
+  } else if (mode === 'validate') {
+    await doValidate();
+  } else if (mode === 'fix') {
+    await doFixAll();
+  } else if (mode === 'report') {
+    await doReport();
+  } else {
+    // Ask mode — auto-detect: modify vs design vs chat
+    var modifyKeywords = ['add', 'remove', 'delete', 'change', 'replace', 'move', 'resize',
+                          'make bigger', 'make smaller', 'increase', 'decrease', 'expand',
+                          'swap', 'rename', 'split', 'merge', 'extend', 'shrink',
+                          'add a room', 'add room', 'add bathroom', 'add kitchen',
+                          'remove the', 'delete the', 'change the', 'move the'];
+    var designKeywords = ['design', 'draw', 'create', 'generate', 'make', 'build', 'plan', 'layout'];
+    var textLower = text.toLowerCase();
+
+    var isModify = modifyKeywords.some(function(k) { return textLower.indexOf(k) !== -1; });
+    var isDesign = designKeywords.some(function(k) { return textLower.indexOf(k) !== -1; });
+
+    if (isModify && !isDesign) {
+      // Sounds like a modification — try edit, fall back to design if no existing plan
+      await doModify(text);
+    } else if (isDesign) {
+      await doDesign(text);
+    } else {
+      setProcessing(true);
+      addTyping();
+      var d = await api('/chat', 'POST', { message: text });
+      removeTyping();
+      if (d.error) {
+        addMessage('ai', '<span style="color:var(--critical)">' + d.error + '</span>');
+      } else {
+        var resp = (d.response || 'No response').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        resp = resp.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        resp = resp.replace(/`([^`]+)`/g, '<code>$1</code>');
+        resp = resp.replace(/\n/g, '<br>');
+        addMessage('ai', resp);
+      }
+      setProcessing(false);
+    }
+  }
+}
+
+function detectMode(text) {
+  var t = text.toLowerCase();
+  var modifyWords = ['add', 'remove', 'delete', 'change', 'replace', 'move', 'resize',
+                     'make bigger', 'make smaller', 'increase', 'decrease', 'expand',
+                     'swap', 'rename', 'split', 'merge', 'extend', 'shrink'];
+  if (modifyWords.some(function(k) { return t.indexOf(k) !== -1; })) return 'edit';
+  if (['design','draw','create','generate','make','build','layout'].some(function(k) { return t.indexOf(k) !== -1; })) return 'design';
+  if (['validate','check','inspect','audit'].some(function(k) { return t.indexOf(k) !== -1; })) return 'validate';
+  if (['fix','repair','correct','resolve'].some(function(k) { return t.indexOf(k) !== -1; })) return 'fix';
+  if (['report','export','summary'].some(function(k) { return t.indexOf(k) !== -1; })) return 'report';
+  return 'ask';
+}
+
+// ─── Init ───
+checkStatus();
+setInterval(checkStatus, 15000);
+onModeChange();
+$('msg-input').focus();
+</script>
+</body>
+</html>

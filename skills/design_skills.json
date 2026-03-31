@@ -1,0 +1,959 @@
+{
+  "skill_name": "CADX Universal Design Skills",
+  "version": "3.0",
+  "description": "Universal skills for generating accurate, validated layouts in JSON format for AutoCAD. Supports buildings, offices, warehouses, site plans, hospitals, restaurants, schools, retail stores, gyms, and parking layouts.",
+
+  "coordinate_system": {
+    "unit": "mm",
+    "origin": "bottom-left corner of the building footprint is (0, 0)",
+    "x_axis": "left to right (west to east)",
+    "y_axis": "bottom to top (south to north)",
+    "wall_thickness": 150,
+    "rules": [
+      "All coordinates and dimensions are in millimeters (mm).",
+      "Room x,y is the INTERIOR bottom-left corner of that room.",
+      "CRITICAL — Adjacent rooms MUST have exactly 150mm wall gap between them:",
+      "  Horizontal neighbor: room_B.x = room_A.x + room_A.width + 150",
+      "  Vertical neighbor: room_B.y = room_A.y + room_A.height + 150",
+      "FORBIDDEN: Two rooms sharing ANY interior area. For rooms A(x1,y1,x1+w1,y1+h1) and B(x2,y2,x2+w2,y2+h2): if x1<x2+w2 AND x2<x1+w1 AND y1<y2+h2 AND y2<y1+h1, they OVERLAP — this is an error.",
+      "All rooms in a floor MUST fit: room.x + room.width <= total_width AND room.y + room.height <= total_depth.",
+      "No room may have negative coordinates.",
+      "Multi-floor: offset_y = floor_number * (total_depth + 2000)."
+    ],
+    "placement_algorithm": [
+      "STEP 1: Divide the plot into a GRID of rows. Each row fills the full plot width.",
+      "STEP 2: Row 0 starts at y=0. Place rooms left-to-right: first room at x=0, next at x=prev.x+prev.width+150.",
+      "STEP 3: When a room would exceed total_width, start a new row: y = prev_row_y + max_height_in_prev_row + 150.",
+      "STEP 4: Verify total coverage: last room's y + height <= total_depth.",
+      "STEP 5: Check every pair of rooms for overlap before outputting.",
+      "EXAMPLE for 9000mm wide plot:",
+      "  Row 0 (y=0):    Living(x=0,w=4500) + Kitchen(x=4650,w=4350) → 4650+4350=9000 ✓",
+      "  Row 1 (y=4650):  Bedroom(x=0,w=4500) + Dining(x=4650,w=4350) → fills row ✓",
+      "  Row 2 (y=8300):  Bath(x=0,w=2000) + Bath(x=2150,w=2000) + Corridor(x=4300,w=4700) ✓"
+    ]
+  },
+
+  "room_standards": {
+    "description": "Minimum and typical room sizes per Indian NBC / IS 1893 / common residential standards.",
+    "rooms": {
+      "living_room":     { "min_width": 3600, "min_depth": 4200, "typical": "4500x5500", "min_area_sqm": 12.0 },
+      "master_bedroom":  { "min_width": 3600, "min_depth": 4200, "typical": "4500x5000", "min_area_sqm": 12.0 },
+      "bedroom":         { "min_width": 3000, "min_depth": 3600, "typical": "3500x4000", "min_area_sqm": 9.5  },
+      "kitchen":         { "min_width": 2400, "min_depth": 2700, "typical": "3000x3500", "min_area_sqm": 5.5  },
+      "dining":          { "min_width": 2700, "min_depth": 3000, "typical": "3500x3500", "min_area_sqm": 7.5  },
+      "bathroom":        { "min_width": 1500, "min_depth": 1800, "typical": "2000x2500", "min_area_sqm": 2.8  },
+      "toilet":          { "min_width": 1100, "min_depth": 1200, "typical": "1200x1500", "min_area_sqm": 1.2  },
+      "staircase":       { "min_width": 1000, "min_depth": 2500, "typical": "1200x3000", "notes": "min clear width 900mm per NBC" },
+      "corridor":        { "min_width": 1050, "typical": "1200 wide", "notes": "min 1050mm for residential" },
+      "balcony":         { "min_width": 1200, "min_depth": 1500, "typical": "2000x1500" },
+      "parking":         { "min_width": 2500, "min_depth": 5000, "typical": "3000x6000", "notes": "per car slot" },
+      "pooja_room":      { "min_width": 1500, "min_depth": 1500, "typical": "2000x2000" },
+      "store_room":      { "min_width": 1200, "min_depth": 1500, "typical": "1800x2000" },
+      "utility":         { "min_width": 1500, "min_depth": 1800, "typical": "2000x2500" },
+      "entrance_foyer":  { "min_width": 1500, "min_depth": 1500, "typical": "2000x2000" },
+      "study_room":      { "min_width": 2400, "min_depth": 2700, "typical": "3000x3000" },
+      "servant_room":    { "min_width": 2100, "min_depth": 2400, "typical": "2400x3000" }
+    }
+  },
+
+  "door_standards": {
+    "types": {
+      "main_entrance": { "width": 1200, "min_width": 1000, "notes": "Double leaf preferred" },
+      "room_door":     { "width": 900,  "min_width": 800 },
+      "bathroom_door": { "width": 750,  "min_width": 600 },
+      "balcony_door":  { "width": 900,  "min_width": 800, "notes": "Sliding or french" },
+      "internal":      { "width": 900,  "min_width": 750 }
+    },
+    "placement_rules": [
+      "Doors MUST be placed on existing walls of the room they belong to.",
+      "'wall' must be one of: 'north', 'south', 'east', 'west'.",
+      "'offset' is the distance from the LEFT side (horizontal walls) or BOTTOM side (vertical walls) of the wall to the start of the door opening.",
+      "offset + door_width must be LESS than the wall length. Leave at least 200mm from corners.",
+      "Do NOT place doors on walls that face the building exterior UNLESS it is an entrance.",
+      "Every room MUST have at least one door (except balconies/terraces which may use room-to-room openings).",
+      "Doors should face corridors, hallways, or connecting rooms — not dead walls.",
+      "Bathroom doors should open outward or use 750mm width."
+    ]
+  },
+
+  "window_standards": {
+    "types": {
+      "standard":   { "width": 1200, "height": 1200, "sill_height": 900 },
+      "large":      { "width": 1500, "height": 1500, "sill_height": 600 },
+      "ventilator": { "width": 600,  "height": 450,  "sill_height": 2100 },
+      "bathroom":   { "width": 600,  "height": 450,  "sill_height": 2100 }
+    },
+    "placement_rules": [
+      "Windows should be on EXTERIOR walls (walls facing the building boundary).",
+      "'wall' must be one of: 'north', 'south', 'east', 'west'.",
+      "'offset' is the distance from the LEFT side (horizontal walls) or BOTTOM side (vertical walls) to the window start.",
+      "offset + window_width must be LESS than the wall length. Leave at least 300mm from corners.",
+      "Every habitable room (bedroom, living, study) MUST have at least one window.",
+      "Window area should be at least 1/10th of room floor area per NBC.",
+      "Kitchens MUST have a window or exhaust opening.",
+      "Bathrooms should have at least a ventilator window."
+    ]
+  },
+
+  "layout_principles": {
+    "zoning": [
+      "PUBLIC zone (living, dining, entrance) should be near the main entrance, typically at the front (south side).",
+      "PRIVATE zone (bedrooms, study) should be away from entrance, toward the back or upper floors.",
+      "SERVICE zone (kitchen, utility, servant room) should be accessible from dining but away from bedrooms.",
+      "WET areas (kitchen, bathrooms) should be clustered together for efficient plumbing routing.",
+      "Staircase should be centrally located for equal access to all rooms — place it mid-depth or at one side."
+    ],
+    "adjacency": [
+      "Kitchen MUST be adjacent to or near dining room.",
+      "At least one bathroom per floor.",
+      "Master bedroom should have an attached bathroom if space permits.",
+      "Entrance/foyer connects to living room.",
+      "Staircase position must be consistent across all floors (same x, same width).",
+      "Corridor/hallway connects rooms that don't share direct walls."
+    ],
+    "circulation": [
+      "Every room must be reachable from the entrance through doors — no isolated rooms.",
+      "Corridors connect multiple rooms and should run along the building's length or width.",
+      "Avoid rooms that are only accessible by passing through another private room."
+    ]
+  },
+
+  "floor_planning": {
+    "ground_floor_typical": [
+      "Parking / garage OR entrance foyer at front",
+      "Living room + dining room (open or semi-open)",
+      "Kitchen (adjacent to dining)",
+      "1 bedroom with attached bathroom (optional for guest/elderly)",
+      "Staircase (if multi-story)",
+      "Utility / store room"
+    ],
+    "upper_floor_typical": [
+      "Master bedroom with attached bathroom",
+      "2–3 additional bedrooms",
+      "Common bathroom",
+      "Study room / family room (space permitting)",
+      "Balcony off master bedroom or along front",
+      "Staircase (same position as ground floor)"
+    ],
+    "terrace_floor": [
+      "Terrace / open area (most of footprint)",
+      "Utility room for water tank / AC units",
+      "Optional covered sit-out area",
+      "Staircase head room"
+    ]
+  },
+
+  "output_format": {
+    "description": "The EXACT JSON structure that must be produced. Every field is required.",
+    "schema": {
+      "project_name": "string — descriptive name",
+      "wall_thickness": "integer — always 150 unless specified",
+      "total_width": "integer — overall building width in mm",
+      "total_depth": "integer — overall building depth in mm",
+      "floors": [
+        {
+          "floor_number": "integer — 0=ground, 1=first, 2=second ...",
+          "floor_name": "string — 'Ground Floor', 'First Floor', etc.",
+          "height_mm": "integer — floor-to-floor height, typically 3000-3200",
+          "offset_y": "integer — 0 for ground floor; floor N = N * (total_depth + 2000)",
+          "rooms": [
+            {
+              "name": "string — unique human-readable room name",
+              "x": "integer — room interior left edge X coordinate",
+              "y": "integer — room interior bottom edge Y coordinate",
+              "width": "integer — room interior width (X direction)",
+              "height": "integer — room interior depth (Y direction)"
+            }
+          ],
+          "doors": [
+            {
+              "room": "string — must exactly match a room name on this floor",
+              "wall": "string — north|south|east|west",
+              "offset": "integer — distance from wall start to door start",
+              "width": "integer — door opening width"
+            }
+          ],
+          "windows": [
+            {
+              "room": "string — must exactly match a room name on this floor",
+              "wall": "string — north|south|east|west",
+              "offset": "integer — distance from wall start to window start",
+              "width": "integer — window width"
+            }
+          ]
+        }
+      ]
+    }
+  },
+
+  "validation_checklist": [
+    "All room coordinates are non-negative integers.",
+    "No two rooms on the same floor overlap (check bounding box intersections).",
+    "room.x + room.width <= total_width for every room.",
+    "room.y + room.height <= total_depth for every room.",
+    "Every door references a valid room name on its floor.",
+    "door.offset + door.width < wall_length (wall_length = room.width for north/south, room.height for east/west).",
+    "Every window references a valid room name on its floor.",
+    "window.offset + window.width < wall_length.",
+    "Every habitable room has at least one door.",
+    "Every habitable room has at least one window on an exterior wall.",
+    "Kitchen is adjacent to dining.",
+    "Staircase position is consistent across floors.",
+    "Total room coverage should be >= 70% of total_width × total_depth (no large dead zones).",
+    "No room is smaller than its minimum size in room_standards.",
+    "offset_y = floor_number * (total_depth + 2000)."
+  ],
+
+  "example_2bhk": {
+    "description": "A correct 2BHK single-floor plan on a 30x40 ft (9144x12192 mm) plot — use as reference.",
+    "plan": {
+      "project_name": "2BHK House - 30x40 Plot",
+      "wall_thickness": 150,
+      "total_width": 9000,
+      "total_depth": 12000,
+      "floors": [
+        {
+          "floor_number": 0,
+          "floor_name": "Ground Floor",
+          "height_mm": 3200,
+          "offset_y": 0,
+          "rooms": [
+            { "name": "Living Room",   "x": 0,    "y": 0,    "width": 4500, "height": 4500 },
+            { "name": "Kitchen",       "x": 4650, "y": 0,    "width": 4350, "height": 3000 },
+            { "name": "Dining",        "x": 4650, "y": 3150, "width": 4350, "height": 3000 },
+            { "name": "Bedroom 1",     "x": 0,    "y": 4650, "width": 4500, "height": 3600 },
+            { "name": "Bedroom 2",     "x": 4650, "y": 6300, "width": 4350, "height": 3600 },
+            { "name": "Bathroom 1",    "x": 0,    "y": 8400, "width": 2000, "height": 2000 },
+            { "name": "Bathroom 2",    "x": 2150, "y": 8400, "width": 2000, "height": 2000 },
+            { "name": "Corridor",      "x": 0,    "y": 10550,"width": 9000, "height": 1450 }
+          ],
+          "doors": [
+            { "room": "Living Room",  "wall": "south", "offset": 1500, "width": 1200 },
+            { "room": "Kitchen",      "wall": "west",  "offset": 1000, "width": 900 },
+            { "room": "Dining",       "wall": "west",  "offset": 1000, "width": 900 },
+            { "room": "Bedroom 1",    "wall": "south", "offset": 1500, "width": 900 },
+            { "room": "Bedroom 2",    "wall": "west",  "offset": 1500, "width": 900 },
+            { "room": "Bathroom 1",   "wall": "south", "offset": 500,  "width": 750 },
+            { "room": "Bathroom 2",   "wall": "south", "offset": 500,  "width": 750 }
+          ],
+          "windows": [
+            { "room": "Living Room",  "wall": "west",  "offset": 1500, "width": 1500 },
+            { "room": "Kitchen",      "wall": "north", "offset": 1500, "width": 1200 },
+            { "room": "Bedroom 1",    "wall": "west",  "offset": 1200, "width": 1200 },
+            { "room": "Bedroom 2",    "wall": "east",  "offset": 1200, "width": 1200 },
+            { "room": "Bathroom 1",   "wall": "west",  "offset": 600,  "width": 600  },
+            { "room": "Bathroom 2",   "wall": "west",  "offset": 600,  "width": 600  }
+          ]
+        }
+      ]
+    }
+  },
+
+  "domains": {
+    "building": {
+      "description": "Residential building / house — uses wall_thickness=150mm, rooms, doors, windows.",
+      "entity_label": "rooms",
+      "notes": "Uses room_standards, door_standards, window_standards, layout_principles, floor_planning sections above."
+    },
+
+    "office": {
+      "description": "Office / corporate / coworking layout. Clearance 150mm between zones.",
+      "entity_label": "zones",
+      "entity_standards": {
+        "reception":           { "min_width": 3000, "min_depth": 3000, "typical": "4000x4000" },
+        "open_workspace":      { "min_width": 6000, "min_depth": 5000, "typical": "8000x6000" },
+        "private_cabin":       { "min_width": 3000, "min_depth": 3000, "typical": "3500x4000" },
+        "manager_cabin":       { "min_width": 3500, "min_depth": 4000, "typical": "4500x5000" },
+        "conference_room":     { "min_width": 4000, "min_depth": 5000, "typical": "5000x6000" },
+        "meeting_room":        { "min_width": 3000, "min_depth": 3000, "typical": "3500x4000" },
+        "pantry":              { "min_width": 2500, "min_depth": 2500, "typical": "3000x3500" },
+        "server_room":         { "min_width": 2500, "min_depth": 3000, "typical": "3000x4000" },
+        "restroom":            { "min_width": 2000, "min_depth": 2500, "typical": "3000x3000" },
+        "corridor":            { "min_width": 1500, "min_depth": 1500, "typical": "1800 wide" },
+        "break_area":          { "min_width": 3000, "min_depth": 3000, "typical": "4000x4000" },
+        "storage":             { "min_width": 2000, "min_depth": 2000, "typical": "2500x3000" }
+      },
+      "layout_principles": [
+        "Reception at main entrance — first zone visitors see.",
+        "Open workspace should be the largest zone, centrally placed.",
+        "Private cabins along the perimeter (window access).",
+        "Conference/meeting rooms near reception for visitor access.",
+        "Pantry and restrooms clustered together (plumbing efficiency).",
+        "Server room in interior (no windows, climate control needed).",
+        "Corridors connecting all zones — minimum 1500mm width.",
+        "Fire exits must be reachable from all zones within 30m travel distance."
+      ],
+      "connection_rules": [
+        "Every zone must have at least one door/opening.",
+        "Open workspace may have wide openings (1500mm+) instead of doors.",
+        "Conference rooms need solid doors for sound isolation.",
+        "Server room needs a secure door with restricted access.",
+        "Restrooms should NOT open directly into workspace — use a corridor buffer."
+      ],
+      "example": {
+        "project_name": "IT Office - 50x40 Plot",
+        "design_type": "office",
+        "clearance": 150,
+        "wall_thickness": 150,
+        "total_width": 15000,
+        "total_depth": 12000,
+        "floors": [
+          {
+            "floor_number": 0,
+            "floor_name": "Office Floor",
+            "height_mm": 3200,
+            "offset_y": 0,
+            "rooms": [
+              { "name": "Reception",       "x": 0,     "y": 0,    "width": 4000, "height": 3000 },
+              { "name": "Open Workspace",  "x": 4150,  "y": 0,    "width": 7000, "height": 5500 },
+              { "name": "Manager Cabin",   "x": 11300, "y": 0,    "width": 3700, "height": 4000 },
+              { "name": "Conference Room", "x": 0,     "y": 3150, "width": 4000, "height": 4500 },
+              { "name": "Meeting Room",    "x": 11300, "y": 4150, "width": 3700, "height": 3500 },
+              { "name": "Pantry",          "x": 0,     "y": 7800, "width": 3500, "height": 3000 },
+              { "name": "Restroom",        "x": 3650,  "y": 7800, "width": 3000, "height": 3000 },
+              { "name": "Server Room",     "x": 6800,  "y": 7800, "width": 3000, "height": 3000 },
+              { "name": "Corridor",        "x": 4150,  "y": 5650, "width": 7000, "height": 2000 },
+              { "name": "Storage",         "x": 9950,  "y": 7800, "width": 2500, "height": 3000 }
+            ],
+            "doors": [
+              { "room": "Reception",       "wall": "south", "offset": 1200, "width": 1200 },
+              { "room": "Open Workspace",  "wall": "west",  "offset": 2000, "width": 1500 },
+              { "room": "Manager Cabin",   "wall": "west",  "offset": 1500, "width": 900 },
+              { "room": "Conference Room", "wall": "east",  "offset": 1500, "width": 1000 },
+              { "room": "Meeting Room",    "wall": "west",  "offset": 1200, "width": 900 },
+              { "room": "Pantry",          "wall": "east",  "offset": 1000, "width": 900 },
+              { "room": "Restroom",        "wall": "north", "offset": 1000, "width": 900 },
+              { "room": "Server Room",     "wall": "north", "offset": 1000, "width": 900 }
+            ],
+            "windows": [
+              { "room": "Reception",       "wall": "south", "offset": 500,  "width": 1500 },
+              { "room": "Manager Cabin",   "wall": "east",  "offset": 1000, "width": 1500 },
+              { "room": "Conference Room", "wall": "west",  "offset": 1000, "width": 1500 }
+            ]
+          }
+        ]
+      }
+    },
+
+    "warehouse": {
+      "description": "Warehouse / industrial / logistics layout. Clearance 3000mm for forklift aisles.",
+      "entity_label": "zones",
+      "entity_standards": {
+        "loading_dock":      { "min_width": 4000, "min_depth": 10000, "typical": "5000x12000" },
+        "storage_zone":      { "min_width": 8000, "min_depth": 10000, "typical": "15000x20000" },
+        "rack_area":         { "min_width": 5000, "min_depth": 8000,  "typical": "10000x15000" },
+        "staging_area":      { "min_width": 5000, "min_depth": 5000,  "typical": "8000x8000" },
+        "dispatch_area":     { "min_width": 5000, "min_depth": 5000,  "typical": "6000x8000" },
+        "office":            { "min_width": 4000, "min_depth": 4000,  "typical": "5000x5000" },
+        "restroom":          { "min_width": 3000, "min_depth": 3000,  "typical": "4000x4000" },
+        "break_room":        { "min_width": 4000, "min_depth": 4000,  "typical": "5000x5000" },
+        "forklift_aisle":    { "min_width": 3000, "min_depth": 5000,  "typical": "3500 wide" },
+        "quality_check":     { "min_width": 4000, "min_depth": 4000,  "typical": "5000x5000" },
+        "packing_zone":      { "min_width": 5000, "min_depth": 5000,  "typical": "8000x6000" }
+      },
+      "layout_principles": [
+        "Loading docks on one or two sides — typically south and/or east for truck access.",
+        "Storage/rack zones in the center — largest area of the warehouse.",
+        "Staging area between loading dock and storage for inbound/outbound goods.",
+        "Office and restrooms near entrance, away from heavy machinery areas.",
+        "Forklift aisles must be minimum 3000mm wide between rack areas.",
+        "Clear height markings — typical warehouse 6000-10000mm ceiling.",
+        "Fire exits every 30m travel distance. Sprinkler zones required.",
+        "Packing/dispatch zone near outbound loading dock."
+      ],
+      "connection_rules": [
+        "Loading docks need roller shutter doors (3000mm+ wide).",
+        "Office needs a standard door (900mm).",
+        "Forklift aisles are open — no doors between storage zones.",
+        "Fire exits on exterior walls with panic bar doors.",
+        "Restroom doors should NOT face the storage floor directly."
+      ],
+      "example": {
+        "project_name": "Logistics Warehouse",
+        "design_type": "warehouse",
+        "clearance": 3000,
+        "wall_thickness": 200,
+        "total_width": 50000,
+        "total_depth": 30000,
+        "floors": [
+          {
+            "floor_number": 0,
+            "floor_name": "Warehouse Floor",
+            "height_mm": 8000,
+            "offset_y": 0,
+            "rooms": [
+              { "name": "Loading Dock",   "x": 0,     "y": 0,     "width": 8000,  "height": 12000 },
+              { "name": "Staging Area",   "x": 11000, "y": 0,     "width": 10000, "height": 10000 },
+              { "name": "Storage Zone A", "x": 24000, "y": 0,     "width": 12000, "height": 13000 },
+              { "name": "Storage Zone B", "x": 39000, "y": 0,     "width": 11000, "height": 13000 },
+              { "name": "Packing Zone",   "x": 0,     "y": 15000, "width": 12000, "height": 10000 },
+              { "name": "Dispatch Area",  "x": 15000, "y": 13000, "width": 10000, "height": 8000 },
+              { "name": "Quality Check",  "x": 15000, "y": 24000, "width": 8000,  "height": 6000 },
+              { "name": "Office",         "x": 39000, "y": 16000, "width": 6000,  "height": 5000 },
+              { "name": "Break Room",     "x": 39000, "y": 24000, "width": 5000,  "height": 5000 },
+              { "name": "Restroom",       "x": 45000, "y": 16000, "width": 5000,  "height": 5000 }
+            ],
+            "doors": [
+              { "room": "Loading Dock",  "wall": "south", "offset": 2000, "width": 4000 },
+              { "room": "Office",        "wall": "west",  "offset": 1500, "width": 900 },
+              { "room": "Break Room",    "wall": "west",  "offset": 1500, "width": 900 },
+              { "room": "Restroom",      "wall": "west",  "offset": 1500, "width": 900 }
+            ],
+            "windows": [
+              { "room": "Office",     "wall": "east", "offset": 1500, "width": 2000 },
+              { "room": "Break Room", "wall": "east", "offset": 1000, "width": 1500 }
+            ]
+          }
+        ]
+      }
+    },
+
+    "site_plan": {
+      "description": "Site plan / campus / master plan layout. Clearance 1000mm between buildings/zones.",
+      "entity_label": "zones",
+      "entity_standards": {
+        "residential_block":  { "min_width": 10000, "min_depth": 12000, "typical": "15000x18000" },
+        "commercial_block":   { "min_width": 8000,  "min_depth": 10000, "typical": "12000x15000" },
+        "parking_lot":        { "min_width": 8000,  "min_depth": 15000, "typical": "12000x20000" },
+        "green_space":        { "min_width": 5000,  "min_depth": 5000,  "typical": "10000x10000" },
+        "road":               { "min_width": 6000,  "min_depth": 6000,  "typical": "7000 or 9000 wide" },
+        "clubhouse":          { "min_width": 8000,  "min_depth": 6000,  "typical": "10000x8000" },
+        "swimming_pool":      { "min_width": 5000,  "min_depth": 10000, "typical": "6000x12000" },
+        "playground":         { "min_width": 10000, "min_depth": 10000, "typical": "15000x12000" },
+        "utility_block":      { "min_width": 4000,  "min_depth": 4000,  "typical": "6000x5000" },
+        "security_gate":      { "min_width": 3000,  "min_depth": 3000,  "typical": "4000x3000" },
+        "water_tank":         { "min_width": 3000,  "min_depth": 3000,  "typical": "4000x4000" }
+      },
+      "layout_principles": [
+        "Security gate at the main entrance — south or east side.",
+        "Internal roads connect all blocks. Main road ≥ 7000mm, secondary ≥ 6000mm.",
+        "Residential blocks away from main road noise. Use green buffers.",
+        "Commercial blocks near entrance for visitor accessibility.",
+        "Parking lots near entrance and near commercial blocks.",
+        "Green spaces distributed throughout — at least 15% of total area.",
+        "Clubhouse and amenities centrally located for equal access.",
+        "Utility blocks (pump house, transformer, water tank) at periphery.",
+        "Setbacks: minimum 3000mm from site boundary on all sides.",
+        "Fire tender access road around the perimeter — minimum 6000mm."
+      ],
+      "connection_rules": [
+        "Roads are open — no doors. They connect zones visually.",
+        "Security gate needs a barrier door (3000mm wide minimum).",
+        "Clubhouse and buildings need standard entrance doors.",
+        "Parking lots are open on at least one side (entry/exit).",
+        "Green spaces and playgrounds have no walls/doors."
+      ],
+      "example": {
+        "project_name": "Residential Township Layout",
+        "design_type": "site_plan",
+        "clearance": 1000,
+        "wall_thickness": 200,
+        "total_width": 80000,
+        "total_depth": 60000,
+        "floors": [
+          {
+            "floor_number": 0,
+            "floor_name": "Site Plan",
+            "height_mm": 0,
+            "offset_y": 0,
+            "rooms": [
+              { "name": "Security Gate",       "x": 35000, "y": 0,     "width": 4000,  "height": 3000 },
+              { "name": "Main Road",           "x": 0,     "y": 4000,  "width": 80000, "height": 7000 },
+              { "name": "Commercial Block A",  "x": 0,     "y": 12000, "width": 15000, "height": 12000 },
+              { "name": "Parking Lot",         "x": 16000, "y": 12000, "width": 12000, "height": 12000 },
+              { "name": "Residential Block A", "x": 29000, "y": 12000, "width": 18000, "height": 18000 },
+              { "name": "Green Space",         "x": 48000, "y": 12000, "width": 12000, "height": 10000 },
+              { "name": "Residential Block B", "x": 61000, "y": 12000, "width": 18000, "height": 18000 },
+              { "name": "Playground",          "x": 0,     "y": 25000, "width": 15000, "height": 12000 },
+              { "name": "Clubhouse",           "x": 16000, "y": 25000, "width": 12000, "height": 8000 },
+              { "name": "Swimming Pool",       "x": 16000, "y": 34000, "width": 6000,  "height": 12000 },
+              { "name": "Residential Block C", "x": 29000, "y": 31000, "width": 18000, "height": 18000 },
+              { "name": "Water Tank",          "x": 61000, "y": 31000, "width": 5000,  "height": 5000 },
+              { "name": "Utility Block",       "x": 67000, "y": 31000, "width": 6000,  "height": 5000 },
+              { "name": "Green Space B",       "x": 48000, "y": 42000, "width": 12000, "height": 10000 },
+              { "name": "Residential Block D", "x": 0,     "y": 42000, "width": 18000, "height": 17000 },
+              { "name": "Secondary Road",      "x": 19000, "y": 47000, "width": 60000, "height": 6000 }
+            ],
+            "doors": [
+              { "room": "Security Gate",      "wall": "south", "offset": 500,  "width": 3000 },
+              { "room": "Clubhouse",          "wall": "south", "offset": 4000, "width": 1500 },
+              { "room": "Commercial Block A", "wall": "south", "offset": 5000, "width": 1500 }
+            ],
+            "windows": []
+          }
+        ]
+      }
+    },
+
+    "hospital": {
+      "description": "Hospital / healthcare facility layout. Clearance 200mm between zones.",
+      "entity_label": "zones",
+      "entity_standards": {
+        "reception":           { "min_width": 3000, "min_depth": 3000, "typical": "4000x4000" },
+        "waiting_area":        { "min_width": 4000, "min_depth": 5000, "typical": "6000x5000" },
+        "opd":                 { "min_width": 4000, "min_depth": 5000, "typical": "6000x6000" },
+        "consultation_room":   { "min_width": 3000, "min_depth": 3500, "typical": "3500x4000" },
+        "emergency_room":      { "min_width": 5000, "min_depth": 6000, "typical": "6000x7000" },
+        "icu":                 { "min_width": 5000, "min_depth": 6000, "typical": "7000x7000" },
+        "ward":                { "min_width": 4000, "min_depth": 5000, "typical": "6000x6000" },
+        "operation_theatre":   { "min_width": 5000, "min_depth": 5000, "typical": "6000x6000" },
+        "pharmacy":            { "min_width": 2500, "min_depth": 3000, "typical": "3500x4000" },
+        "diagnostic_lab":      { "min_width": 3000, "min_depth": 3500, "typical": "4000x5000" },
+        "x_ray_room":          { "min_width": 3500, "min_depth": 4000, "typical": "4000x5000" },
+        "nursing_station":     { "min_width": 2500, "min_depth": 3000, "typical": "3000x3500" },
+        "restroom":            { "min_width": 2000, "min_depth": 3000, "typical": "3000x4000" },
+        "admin_office":        { "min_width": 3000, "min_depth": 3000, "typical": "4000x4000" },
+        "storage":             { "min_width": 2000, "min_depth": 2500, "typical": "3000x3000" },
+        "corridor":            { "min_width": 2400, "min_depth": 5000, "typical": "2400 wide" }
+      },
+      "layout_principles": [
+        "Reception and waiting area at the main entrance.",
+        "OPD consultation rooms near waiting area for patient flow.",
+        "Emergency room accessible from main entrance AND ambulance entry.",
+        "ICU near operation theatre and nursing station.",
+        "Pharmacy near OPD and waiting area for convenience.",
+        "Diagnostic lab and X-ray near OPD.",
+        "Admin office away from patient areas.",
+        "Restrooms at regular intervals, one set per patient zone.",
+        "Corridors minimum 2400mm wide for stretcher/wheelchair.",
+        "Wet zones (restrooms, labs) clustered for plumbing efficiency."
+      ],
+      "connection_rules": [
+        "Every room needs a door, minimum 1000mm for patient zones.",
+        "ICU and OT need double-leaf doors (minimum 1500mm) for gurney.",
+        "Emergency room needs at least 2 entry points.",
+        "Restrooms should open into corridors, not patient rooms."
+      ],
+      "example": {
+        "project_name": "Small Hospital Ground Floor",
+        "design_type": "hospital",
+        "clearance": 200,
+        "wall_thickness": 200,
+        "total_width": 24000,
+        "total_depth": 18000,
+        "floors": [
+          {
+            "floor_number": 0,
+            "floor_name": "Ground Floor",
+            "height_mm": 3600,
+            "offset_y": 0,
+            "rooms": [
+              { "name": "Reception",          "x": 0,     "y": 0,     "width": 4000, "height": 4000 },
+              { "name": "Waiting Area",       "x": 4200,  "y": 0,     "width": 6000, "height": 5000 },
+              { "name": "Emergency Room",     "x": 10400, "y": 0,     "width": 6000, "height": 7000 },
+              { "name": "OPD",                "x": 16600, "y": 0,     "width": 7400, "height": 6000 },
+              { "name": "Consultation Room 1","x": 0,     "y": 4200,  "width": 3500, "height": 4000 },
+              { "name": "Consultation Room 2","x": 3700,  "y": 5200,  "width": 3500, "height": 4000 },
+              { "name": "Pharmacy",           "x": 7400,  "y": 5200,  "width": 3500, "height": 3000 },
+              { "name": "Diagnostic Lab",     "x": 16600, "y": 6200,  "width": 4000, "height": 5000 },
+              { "name": "X-ray Room",         "x": 20800, "y": 6200,  "width": 3200, "height": 5000 },
+              { "name": "Nursing Station",    "x": 10400, "y": 7200,  "width": 3000, "height": 3500 },
+              { "name": "ICU",                "x": 13600, "y": 7200,  "width": 7000, "height": 6000 },
+              { "name": "Admin Office",       "x": 0,     "y": 11000, "width": 4000, "height": 4000 },
+              { "name": "Restroom",           "x": 4200,  "y": 11000, "width": 3000, "height": 3000 },
+              { "name": "Storage",            "x": 7400,  "y": 11000, "width": 2800, "height": 3000 }
+            ],
+            "doors": [
+              { "room": "Reception",          "wall": "south", "offset": 1200, "width": 1200 },
+              { "room": "Waiting Area",       "wall": "south", "offset": 2000, "width": 1500 },
+              { "room": "Emergency Room",     "wall": "south", "offset": 2000, "width": 1500 },
+              { "room": "Consultation Room 1","wall": "east",  "offset": 1200, "width": 1000 },
+              { "room": "Consultation Room 2","wall": "east",  "offset": 1200, "width": 1000 },
+              { "room": "Pharmacy",           "wall": "west",  "offset": 1000, "width": 1000 },
+              { "room": "ICU",                "wall": "west",  "offset": 2000, "width": 1500 }
+            ],
+            "windows": [
+              { "room": "Admin Office",       "wall": "west",  "offset": 1000, "width": 1500 },
+              { "room": "Consultation Room 1","wall": "west",  "offset": 1000, "width": 1200 }
+            ]
+          }
+        ]
+      }
+    },
+
+    "restaurant": {
+      "description": "Restaurant / cafe / food service layout. Clearance 150mm.",
+      "entity_label": "zones",
+      "entity_standards": {
+        "dining_area":        { "min_width": 5000, "min_depth": 6000, "typical": "8000x8000" },
+        "kitchen":            { "min_width": 3000, "min_depth": 4000, "typical": "5000x5000" },
+        "bar_counter":        { "min_width": 2000, "min_depth": 3000, "typical": "2500x4000" },
+        "private_dining":     { "min_width": 3000, "min_depth": 3500, "typical": "4000x5000" },
+        "reception":          { "min_width": 2000, "min_depth": 2500, "typical": "2500x3000" },
+        "restroom":           { "min_width": 2000, "min_depth": 2500, "typical": "3000x3000" },
+        "storage":            { "min_width": 2000, "min_depth": 2500, "typical": "2500x3000" },
+        "waiting_lounge":     { "min_width": 2500, "min_depth": 2500, "typical": "3000x3500" },
+        "billing_counter":    { "min_width": 1500, "min_depth": 2000, "typical": "2000x2500" }
+      },
+      "layout_principles": [
+        "Dining area is the primary space — typically 50-60% of floor area.",
+        "Kitchen adjacent to dining area for efficient service flow.",
+        "Reception/host stand at the entrance.",
+        "Bar counter near entrance or along one wall, visible from dining.",
+        "Restrooms away from dining area, accessible via corridor.",
+        "Storage adjacent to kitchen for supply management.",
+        "Private dining rooms along the perimeter for privacy.",
+        "Billing counter near exit for payment flow.",
+        "Maintain 900mm aisle width between dining tables."
+      ],
+      "connection_rules": [
+        "Kitchen needs a service door to dining (not the main entrance).",
+        "All dining zones need open access or wide doorways (1200mm+).",
+        "Restroom doors must not face dining area directly.",
+        "Bar counter may be open (no door) facing dining area.",
+        "Private dining rooms need solid doors for privacy."
+      ],
+      "example": {
+        "project_name": "Restaurant Layout",
+        "design_type": "restaurant",
+        "clearance": 150,
+        "wall_thickness": 150,
+        "total_width": 15200,
+        "total_depth": 12200,
+        "floors": [
+          {
+            "floor_number": 0,
+            "floor_name": "Ground Floor",
+            "height_mm": 3200,
+            "offset_y": 0,
+            "rooms": [
+              { "name": "Dining Area",      "x": 0,     "y": 0,    "width": 7600, "height": 6100 },
+              { "name": "Kitchen",          "x": 7750,  "y": 0,    "width": 4000, "height": 6100 },
+              { "name": "Bar Counter",      "x": 11900, "y": 0,    "width": 3300, "height": 3000 },
+              { "name": "Reception",        "x": 0,     "y": 6250, "width": 2500, "height": 3000 },
+              { "name": "Private Dining",   "x": 2650,  "y": 6250, "width": 4500, "height": 3000 },
+              { "name": "Waiting Lounge",   "x": 7300,  "y": 6250, "width": 4700, "height": 3000 },
+              { "name": "Men Restroom",     "x": 0,     "y": 9400, "width": 2500, "height": 2800 },
+              { "name": "Women Restroom",   "x": 2650,  "y": 9400, "width": 2500, "height": 2800 },
+              { "name": "Storage",          "x": 5300,  "y": 9400, "width": 3000, "height": 2800 },
+              { "name": "Billing Counter",  "x": 8450,  "y": 9400, "width": 3600, "height": 2800 }
+            ],
+            "doors": [
+              { "room": "Dining Area",     "wall": "south", "offset": 3000, "width": 1500 },
+              { "room": "Kitchen",         "wall": "west",  "offset": 2000, "width": 1000 },
+              { "room": "Reception",       "wall": "south", "offset": 600,  "width": 1200 },
+              { "room": "Private Dining",  "wall": "south", "offset": 1500, "width": 1000 },
+              { "room": "Men Restroom",    "wall": "north", "offset": 800,  "width": 900 },
+              { "room": "Women Restroom",  "wall": "north", "offset": 800,  "width": 900 }
+            ],
+            "windows": [
+              { "room": "Dining Area",    "wall": "west",  "offset": 2000, "width": 2000 },
+              { "room": "Kitchen",        "wall": "north", "offset": 1500, "width": 1200 },
+              { "room": "Private Dining", "wall": "north", "offset": 1500, "width": 1200 }
+            ]
+          }
+        ]
+      }
+    },
+
+    "school": {
+      "description": "School / college / educational institution layout. Clearance 200mm.",
+      "entity_label": "zones",
+      "entity_standards": {
+        "classroom":          { "min_width": 6000, "min_depth": 7000, "typical": "7000x8000" },
+        "laboratory":         { "min_width": 7000, "min_depth": 8000, "typical": "8000x9000" },
+        "library":            { "min_width": 6000, "min_depth": 8000, "typical": "8000x10000" },
+        "auditorium":         { "min_width": 10000,"min_depth": 15000,"typical": "12000x18000" },
+        "staff_room":         { "min_width": 4000, "min_depth": 4000, "typical": "5000x6000" },
+        "principal_office":   { "min_width": 3500, "min_depth": 4000, "typical": "4000x5000" },
+        "admin_office":       { "min_width": 3000, "min_depth": 4000, "typical": "4000x5000" },
+        "reception":          { "min_width": 3000, "min_depth": 3000, "typical": "3500x4000" },
+        "restroom":           { "min_width": 3000, "min_depth": 4000, "typical": "4000x5000" },
+        "corridor":           { "min_width": 2400, "min_depth": 5000, "typical": "2400 wide" },
+        "staircase":          { "min_width": 1500, "min_depth": 3000, "typical": "1800x3500" },
+        "store_room":         { "min_width": 2000, "min_depth": 2500, "typical": "2500x3000" },
+        "canteen":            { "min_width": 5000, "min_depth": 6000, "typical": "7000x8000" },
+        "computer_lab":       { "min_width": 7000, "min_depth": 8000, "typical": "8000x9000" }
+      },
+      "layout_principles": [
+        "Reception and admin block at the main entrance.",
+        "Principal and staff rooms adjacent to admin for supervision.",
+        "Classrooms in rows along corridors, all opening onto corridor.",
+        "Labs on upper floors or separate wing.",
+        "Library central and accessible from all corridors.",
+        "Auditorium at one end with its own public entrance.",
+        "Canteen at ground floor, separate from academic zones.",
+        "Restrooms at regular intervals, one set per floor per wing.",
+        "Corridors minimum 2400mm wide for student crowds.",
+        "Staircase at each end of corridor block."
+      ],
+      "connection_rules": [
+        "All classrooms open onto corridor via minimum 1200mm door.",
+        "Lab doors minimum 1500mm wide.",
+        "Auditorium needs double-leaf doors (2000mm+).",
+        "Restrooms open into corridor, not into classrooms."
+      ],
+      "example": {
+        "project_name": "School Building Ground Floor",
+        "design_type": "school",
+        "clearance": 200,
+        "wall_thickness": 200,
+        "total_width": 30000,
+        "total_depth": 15000,
+        "floors": [
+          {
+            "floor_number": 0,
+            "floor_name": "Ground Floor",
+            "height_mm": 3600,
+            "offset_y": 0,
+            "rooms": [
+              { "name": "Reception",        "x": 0,     "y": 0,    "width": 3500, "height": 4000 },
+              { "name": "Principal Office", "x": 3700,  "y": 0,    "width": 4000, "height": 4000 },
+              { "name": "Admin Office",     "x": 7900,  "y": 0,    "width": 4000, "height": 4000 },
+              { "name": "Staff Room",       "x": 12100, "y": 0,    "width": 5000, "height": 4000 },
+              { "name": "Boys Restroom",    "x": 17300, "y": 0,    "width": 3000, "height": 4000 },
+              { "name": "Girls Restroom",   "x": 20500, "y": 0,    "width": 3000, "height": 4000 },
+              { "name": "Store Room",       "x": 23700, "y": 0,    "width": 3000, "height": 4000 },
+              { "name": "Staircase",        "x": 26900, "y": 0,    "width": 3100, "height": 4000 },
+              { "name": "Classroom 1",      "x": 0,     "y": 4200, "width": 7000, "height": 8000 },
+              { "name": "Classroom 2",      "x": 7200,  "y": 4200, "width": 7000, "height": 8000 },
+              { "name": "Classroom 3",      "x": 14400, "y": 4200, "width": 7000, "height": 8000 },
+              { "name": "Library",          "x": 21600, "y": 4200, "width": 8400, "height": 8000 },
+              { "name": "Corridor",         "x": 0,     "y": 12400,"width": 30000,"height": 2400 }
+            ],
+            "doors": [
+              { "room": "Reception",        "wall": "south", "offset": 1000, "width": 1200 },
+              { "room": "Classroom 1",      "wall": "south", "offset": 2500, "width": 1200 },
+              { "room": "Classroom 2",      "wall": "south", "offset": 2500, "width": 1200 },
+              { "room": "Classroom 3",      "wall": "south", "offset": 2500, "width": 1200 },
+              { "room": "Library",          "wall": "south", "offset": 3000, "width": 1500 }
+            ],
+            "windows": [
+              { "room": "Classroom 1",      "wall": "west",  "offset": 2000, "width": 2000 },
+              { "room": "Classroom 2",      "wall": "north", "offset": 2000, "width": 2000 },
+              { "room": "Classroom 3",      "wall": "north", "offset": 2000, "width": 2000 },
+              { "room": "Library",          "wall": "east",  "offset": 2000, "width": 2000 }
+            ]
+          }
+        ]
+      }
+    },
+
+    "retail": {
+      "description": "Retail store / shop / showroom layout. Clearance 150mm.",
+      "entity_label": "zones",
+      "entity_standards": {
+        "sales_floor":        { "min_width": 6000, "min_depth": 8000, "typical": "10000x12000" },
+        "display_section":    { "min_width": 3000, "min_depth": 4000, "typical": "4000x5000" },
+        "checkout_counter":   { "min_width": 2000, "min_depth": 3000, "typical": "3000x3500" },
+        "trial_room":         { "min_width": 1200, "min_depth": 1500, "typical": "1500x1800" },
+        "storage_room":       { "min_width": 3000, "min_depth": 4000, "typical": "4000x5000" },
+        "reception":          { "min_width": 2000, "min_depth": 2500, "typical": "3000x3000" },
+        "office":             { "min_width": 2500, "min_depth": 3000, "typical": "3000x4000" },
+        "restroom":           { "min_width": 1500, "min_depth": 2000, "typical": "2000x2500" },
+        "loading_area":       { "min_width": 3000, "min_depth": 4000, "typical": "4000x6000" },
+        "showcase_window":    { "min_width": 2000, "min_depth": 2000, "typical": "3000x2000" }
+      },
+      "layout_principles": [
+        "Sales floor is primary — typically 60-70% of total area.",
+        "Showcase/display window at the front near entrance.",
+        "Checkout counter near exit for payment before leaving.",
+        "Trial rooms at the back or side, away from main entrance.",
+        "Storage adjacent to sales floor for restocking.",
+        "Office/manager room at the rear, away from customer flow.",
+        "Aisles minimum 900mm wide between display sections.",
+        "Loading area at the rear with separate service entrance.",
+        "Restrooms at the rear, accessible without crossing sales floor."
+      ],
+      "connection_rules": [
+        "Sales floor entrance is open — no door between entrance and display.",
+        "Trial rooms need individual doors (min 750mm).",
+        "Storage room needs a solid door for security.",
+        "Office needs a door — restricted access.",
+        "Loading area needs a wide service door (2000mm+)."
+      ],
+      "example": {
+        "project_name": "Retail Store Layout",
+        "design_type": "retail",
+        "clearance": 150,
+        "wall_thickness": 150,
+        "total_width": 12000,
+        "total_depth": 15000,
+        "floors": [
+          {
+            "floor_number": 0,
+            "floor_name": "Ground Floor",
+            "height_mm": 3200,
+            "offset_y": 0,
+            "rooms": [
+              { "name": "Showcase Window",   "x": 0,     "y": 0,     "width": 12000,"height": 2000 },
+              { "name": "Sales Floor",       "x": 0,     "y": 2150,  "width": 8000, "height": 7000 },
+              { "name": "Display Section A", "x": 8150,  "y": 2150,  "width": 3850, "height": 3500 },
+              { "name": "Display Section B", "x": 8150,  "y": 5800,  "width": 3850, "height": 3350 },
+              { "name": "Trial Room 1",      "x": 0,     "y": 9300,  "width": 1800, "height": 2000 },
+              { "name": "Trial Room 2",      "x": 1950,  "y": 9300,  "width": 1800, "height": 2000 },
+              { "name": "Checkout Counter",  "x": 3900,  "y": 9300,  "width": 3000, "height": 2000 },
+              { "name": "Restroom",          "x": 7050,  "y": 9300,  "width": 2000, "height": 2000 },
+              { "name": "Storage Room",      "x": 9200,  "y": 9300,  "width": 2800, "height": 2000 },
+              { "name": "Office",            "x": 0,     "y": 11450, "width": 3000, "height": 3550 },
+              { "name": "Loading Area",      "x": 3150,  "y": 11450, "width": 8850, "height": 3550 }
+            ],
+            "doors": [
+              { "room": "Sales Floor",      "wall": "south", "offset": 3000, "width": 2000 },
+              { "room": "Trial Room 1",     "wall": "south", "offset": 400,  "width": 800 },
+              { "room": "Trial Room 2",     "wall": "south", "offset": 400,  "width": 800 },
+              { "room": "Storage Room",     "wall": "west",  "offset": 500,  "width": 900 },
+              { "room": "Office",           "wall": "east",  "offset": 1000, "width": 900 },
+              { "room": "Loading Area",     "wall": "north", "offset": 3000, "width": 2500 }
+            ],
+            "windows": [
+              { "room": "Sales Floor",      "wall": "west",  "offset": 2000, "width": 2000 },
+              { "room": "Office",           "wall": "west",  "offset": 800,  "width": 1200 }
+            ]
+          }
+        ]
+      }
+    },
+
+    "gym": {
+      "description": "Gym / fitness center / sports facility layout. Clearance 200mm.",
+      "entity_label": "zones",
+      "entity_standards": {
+        "cardio_zone":         { "min_width": 5000, "min_depth": 6000, "typical": "8000x8000" },
+        "weight_zone":         { "min_width": 5000, "min_depth": 6000, "typical": "8000x8000" },
+        "yoga_studio":         { "min_width": 5000, "min_depth": 6000, "typical": "6000x8000" },
+        "aerobics_studio":     { "min_width": 6000, "min_depth": 7000, "typical": "8000x9000" },
+        "reception":           { "min_width": 2500, "min_depth": 3000, "typical": "3000x4000" },
+        "locker_room_male":    { "min_width": 3000, "min_depth": 4000, "typical": "4000x5000" },
+        "locker_room_female":  { "min_width": 3000, "min_depth": 4000, "typical": "4000x5000" },
+        "shower_area":         { "min_width": 2000, "min_depth": 3000, "typical": "3000x4000" },
+        "restroom":            { "min_width": 2000, "min_depth": 2500, "typical": "3000x3000" },
+        "juice_bar":           { "min_width": 2500, "min_depth": 2500, "typical": "3000x3000" },
+        "office":              { "min_width": 2500, "min_depth": 3000, "typical": "3000x4000" },
+        "equipment_storage":   { "min_width": 2000, "min_depth": 3000, "typical": "2500x3500" },
+        "sauna":               { "min_width": 2000, "min_depth": 2500, "typical": "2500x3000" }
+      },
+      "layout_principles": [
+        "Reception at main entrance — first checkpoint for members.",
+        "Cardio and weight zones are the primary spaces.",
+        "Cardio zone visible from reception for supervision.",
+        "Locker rooms and showers at the rear, separate male/female.",
+        "Yoga/aerobics studios along perimeter.",
+        "Juice bar near exit/reception for post-workout convenience.",
+        "Equipment storage adjacent to workout zones.",
+        "Sauna near shower/locker area.",
+        "Ceiling height minimum 3600mm in workout zones."
+      ],
+      "connection_rules": [
+        "Workout zones can be open (no doors) or wide archways (2000mm+).",
+        "Locker rooms need solid doors for privacy.",
+        "Sauna needs a heavy insulated door.",
+        "Studio rooms (yoga, aerobics) need doors for sound isolation."
+      ],
+      "example": {
+        "project_name": "Fitness Center Layout",
+        "design_type": "gym",
+        "clearance": 200,
+        "wall_thickness": 150,
+        "total_width": 20000,
+        "total_depth": 15000,
+        "floors": [
+          {
+            "floor_number": 0,
+            "floor_name": "Ground Floor",
+            "height_mm": 3600,
+            "offset_y": 0,
+            "rooms": [
+              { "name": "Reception",          "x": 0,     "y": 0,    "width": 3000, "height": 4000 },
+              { "name": "Juice Bar",          "x": 3200,  "y": 0,    "width": 3000, "height": 4000 },
+              { "name": "Office",             "x": 6400,  "y": 0,    "width": 3000, "height": 4000 },
+              { "name": "Weight Zone",        "x": 9600,  "y": 0,    "width": 7000, "height": 6500 },
+              { "name": "Locker Room Male",   "x": 16800, "y": 0,    "width": 3200, "height": 5000 },
+              { "name": "Cardio Zone",        "x": 0,     "y": 4200, "width": 9400, "height": 6000 },
+              { "name": "Locker Room Female", "x": 16800, "y": 5200, "width": 3200, "height": 5000 },
+              { "name": "Yoga Studio",        "x": 9600,  "y": 6700, "width": 6000, "height": 5000 },
+              { "name": "Aerobics Studio",    "x": 0,     "y": 10400,"width": 9400, "height": 4600 },
+              { "name": "Shower Area",        "x": 15800, "y": 10400,"width": 2400, "height": 4600 },
+              { "name": "Sauna",              "x": 18400, "y": 10400,"width": 1600, "height": 4600 },
+              { "name": "Restroom",           "x": 9600,  "y": 11900,"width": 3000, "height": 3100 },
+              { "name": "Equipment Storage",  "x": 12800, "y": 11900,"width": 2800, "height": 3100 }
+            ],
+            "doors": [
+              { "room": "Reception",          "wall": "south", "offset": 900,  "width": 1200 },
+              { "room": "Yoga Studio",        "wall": "west",  "offset": 2000, "width": 1000 },
+              { "room": "Aerobics Studio",    "wall": "east",  "offset": 2000, "width": 1200 },
+              { "room": "Locker Room Male",   "wall": "west",  "offset": 1500, "width": 1000 },
+              { "room": "Locker Room Female", "wall": "west",  "offset": 1500, "width": 1000 },
+              { "room": "Sauna",              "wall": "west",  "offset": 1000, "width": 900 }
+            ],
+            "windows": [
+              { "room": "Yoga Studio",        "wall": "east",  "offset": 1500, "width": 2000 },
+              { "room": "Aerobics Studio",    "wall": "west",  "offset": 2000, "width": 2500 },
+              { "room": "Office",             "wall": "north", "offset": 800,  "width": 1500 }
+            ]
+          }
+        ]
+      }
+    },
+
+    "parking": {
+      "description": "Parking lot / garage / multi-level parking layout. Clearance 500mm.",
+      "entity_label": "zones",
+      "entity_standards": {
+        "car_slot":           { "min_width": 2500, "min_depth": 5000, "typical": "2700x5500" },
+        "accessible_slot":    { "min_width": 3600, "min_depth": 5000, "typical": "3700x5500" },
+        "two_wheeler_zone":   { "min_width": 3000, "min_depth": 4000, "typical": "multiple 1000x2000 slots" },
+        "drive_aisle":        { "min_width": 6000, "min_depth": 6000, "typical": "6000-7500 wide" },
+        "entry_lane":         { "min_width": 3500, "min_depth": 5000, "typical": "4000 wide" },
+        "exit_lane":          { "min_width": 3500, "min_depth": 5000, "typical": "4000 wide" },
+        "security_booth":     { "min_width": 1500, "min_depth": 2000, "typical": "2000x2500" },
+        "ramp":               { "min_width": 3500, "min_depth": 6000, "typical": "4000x8000" },
+        "waiting_area":       { "min_width": 2500, "min_depth": 3000, "typical": "3000x4000" }
+      },
+      "layout_principles": [
+        "Entry and exit at separate gates — entry on left, exit on right.",
+        "Security booth at entry gate for ticketing/access control.",
+        "Drive aisles minimum 6000mm wide for two-way traffic.",
+        "Car slots perpendicular to drive aisle (90°) for max density.",
+        "Accessible slots near entrance for PwD access.",
+        "Two-wheeler zone separate from car zone, at perimeter.",
+        "Ramp for multi-level parking at corner or one end.",
+        "Do NOT mix pedestrian walkways with drive aisles."
+      ],
+      "connection_rules": [
+        "Entry/exit lanes are open — no doors.",
+        "Security booth has a barrier arm — no full door.",
+        "Ramp is open — no doors.",
+        "Car slots have no walls/doors between adjacent slots."
+      ],
+      "example": {
+        "project_name": "Surface Parking Lot",
+        "design_type": "parking",
+        "clearance": 500,
+        "wall_thickness": 200,
+        "total_width": 30000,
+        "total_depth": 18000,
+        "floors": [
+          {
+            "floor_number": 0,
+            "floor_name": "Ground Level",
+            "height_mm": 0,
+            "offset_y": 0,
+            "rooms": [
+              { "name": "Entry Lane",        "x": 0,     "y": 0,    "width": 4000, "height": 5000 },
+              { "name": "Security Booth",    "x": 4500,  "y": 0,    "width": 2000, "height": 2500 },
+              { "name": "Exit Lane",         "x": 7000,  "y": 0,    "width": 4000, "height": 5000 },
+              { "name": "Accessible Slot",   "x": 11500, "y": 0,    "width": 3700, "height": 5000 },
+              { "name": "Waiting Area",      "x": 15700, "y": 0,    "width": 3500, "height": 5000 },
+              { "name": "Landscaping Strip", "x": 19700, "y": 0,    "width": 10300,"height": 5000 },
+              { "name": "Drive Aisle 1",     "x": 0,     "y": 5500, "width": 30000,"height": 6500 },
+              { "name": "Car Slots Row A",   "x": 0,     "y": 12500,"width": 13500,"height": 5500 },
+              { "name": "Two Wheeler Zone",  "x": 14000, "y": 12500,"width": 6000, "height": 5500 },
+              { "name": "Car Slots Row B",   "x": 20500, "y": 12500,"width": 9500, "height": 5500 }
+            ],
+            "doors": [
+              { "room": "Security Booth", "wall": "south", "offset": 500, "width": 900 }
+            ],
+            "windows": []
+          }
+        ]
+      }
+    },
+
+    "custom": {
+      "description": "Custom layout — LLM decides entity types based on the user prompt.",
+      "entity_label": "zones",
+      "notes": "No fixed entity standards. Use domain knowledge to estimate sizes. Name zones exactly as described by the user."
+    }
+  }
+}
