@@ -32,3 +32,10 @@ C:\Users\reddy\OneDrive\Desktop\CADX\build5\runtimes\win-arm64\native\WebView2Lo
 C:\Users\reddy\OneDrive\Desktop\CADX\build5\CadxPlugin.deps.json
 C:\Users\reddy\OneDrive\Desktop\CADX\build5\CadxPlugin.dll
 C:\Users\reddy\OneDrive\Desktop\CADX\build5\CadxPlugin.pdb
+C:\Users\reddy\OneDrive\Desktop\CADX\plugin\obj\Release\net8.0-windows\CadxPlugin.sourcelink.json
+C:\Users\reddy\OneDrive\Desktop\CADX\build5_hotfix\runtimes\win-x86\native\WebView2Loader.dll
+C:\Users\reddy\OneDrive\Desktop\CADX\build5_hotfix\runtimes\win-x64\native\WebView2Loader.dll
+C:\Users\reddy\OneDrive\Desktop\CADX\build5_hotfix\runtimes\win-arm64\native\WebView2Loader.dll
+C:\Users\reddy\OneDrive\Desktop\CADX\build5_hotfix\CadxPlugin.deps.json
+C:\Users\reddy\OneDrive\Desktop\CADX\build5_hotfix\CadxPlugin.dll
+C:\Users\reddy\OneDrive\Desktop\CADX\build5_hotfix\CadxPlugin.pdb

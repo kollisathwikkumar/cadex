@@ -1,0 +1,41 @@
+{
+  "project_name": "Restaurant Layout",
+  "design_type": "restaurant",
+  "clearance": 150,
+  "wall_thickness": 150,
+  "total_width": 15200,
+  "total_depth": 12200,
+  "floors": [
+    {
+      "floor_number": 0,
+      "floor_name": "Ground Floor",
+      "height_mm": 3200,
+      "offset_y": 0,
+      "rooms": [
+        { "name": "Dining Area",      "x": 0,     "y": 0,    "width": 7600, "height": 6100 },
+        { "name": "Kitchen",          "x": 7750,  "y": 0,    "width": 4000, "height": 6100 },
+        { "name": "Bar Counter",      "x": 11900, "y": 0,    "width": 3300, "height": 3000 },
+        { "name": "Reception",        "x": 0,     "y": 6250, "width": 2500, "height": 3000 },
+        { "name": "Private Dining",   "x": 2650,  "y": 6250, "width": 4500, "height": 3000 },
+        { "name": "Waiting Lounge",   "x": 7300,  "y": 6250, "width": 4700, "height": 3000 },
+        { "name": "Men Restroom",     "x": 0,     "y": 9400, "width": 2500, "height": 2800 },
+        { "name": "Women Restroom",   "x": 2650,  "y": 9400, "width": 2500, "height": 2800 },
+        { "name": "Storage",          "x": 5300,  "y": 9400, "width": 3000, "height": 2800 },
+        { "name": "Billing Counter",  "x": 8450,  "y": 9400, "width": 3600, "height": 2800 }
+      ],
+      "doors": [
+        { "room": "Dining Area",     "wall": "south", "offset": 3000, "width": 1500 },
+        { "room": "Kitchen",         "wall": "west",  "offset": 2000, "width": 1000 },
+        { "room": "Reception",       "wall": "south", "offset": 600,  "width": 1200 },
+        { "room": "Private Dining",  "wall": "south", "offset": 1500, "width": 1000 },
+        { "room": "Men Restroom",    "wall": "north", "offset": 800,  "width": 900 },
+        { "room": "Women Restroom",  "wall": "north", "offset": 800,  "width": 900 }
+      ],
+      "windows": [
+        { "room": "Dining Area",    "wall": "west",  "offset": 2000, "width": 2000 },
+        { "room": "Kitchen",        "wall": "north", "offset": 1500, "width": 1200 },
+        { "room": "Private Dining", "wall": "north", "offset": 1500, "width": 1200 }
+      ]
+    }
+  ]
+}

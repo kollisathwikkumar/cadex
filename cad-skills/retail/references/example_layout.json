@@ -1,0 +1,39 @@
+{
+  "project_name": "Retail Store",
+  "design_type": "retail",
+  "clearance": 150,
+  "wall_thickness": 150,
+  "total_width": 15000,
+  "total_depth": 12000,
+  "floors": [
+    {
+      "floor_number": 0,
+      "floor_name": "Ground Floor",
+      "height_mm": 3600,
+      "offset_y": 0,
+      "rooms": [
+        { "name": "Display Window",   "x": 0,     "y": 0,    "width": 3000, "height": 2000 },
+        { "name": "Entrance Lobby",   "x": 3150,  "y": 0,    "width": 4000, "height": 3000 },
+        { "name": "Checkout Counter", "x": 7300,  "y": 0,    "width": 3500, "height": 3000 },
+        { "name": "Customer Service", "x": 10950, "y": 0,    "width": 4050, "height": 3000 },
+        { "name": "Sales Floor",      "x": 0,     "y": 3150, "width": 10000,"height": 5500 },
+        { "name": "Fitting Room",     "x": 10150, "y": 3150, "width": 4850, "height": 2500 },
+        { "name": "Back Storage",     "x": 0,     "y": 8800, "width": 6000, "height": 3200 },
+        { "name": "Staff Room",       "x": 6150,  "y": 8800, "width": 3500, "height": 3200 },
+        { "name": "Office",           "x": 9800,  "y": 8800, "width": 2600, "height": 3200 },
+        { "name": "Restroom",         "x": 12550, "y": 8800, "width": 2450, "height": 3200 }
+      ],
+      "doors": [
+        { "room": "Entrance Lobby",   "wall": "south", "offset": 1200, "width": 1500 },
+        { "room": "Sales Floor",      "wall": "north", "offset": 4000, "width": 1500 },
+        { "room": "Back Storage",     "wall": "north", "offset": 2000, "width": 1200 },
+        { "room": "Staff Room",       "wall": "north", "offset": 1000, "width": 900 },
+        { "room": "Restroom",         "wall": "north", "offset": 600,  "width": 900 }
+      ],
+      "windows": [
+        { "room": "Display Window",   "wall": "south", "offset": 500,  "width": 2000 },
+        { "room": "Entrance Lobby",   "wall": "south", "offset": 500,  "width": 2500 }
+      ]
+    }
+  ]
+}

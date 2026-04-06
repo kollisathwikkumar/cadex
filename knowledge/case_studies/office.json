@@ -1,0 +1,161 @@
+{
+  "domain": "office",
+  "source_type": "seed_priors",
+  "description": "Seed functional priors for deterministic office optimization. Extend with measured case studies over time.",
+  "profiles": {
+    "efficient": {
+      "label": "Workflow Efficient",
+      "description": "Compact office with short internal travel and efficient collaboration.",
+      "wall_thickness_mm": 150,
+      "corridor_width_mm": 1500,
+      "bay_module_mm": 6000,
+      "target_position": 0.45
+    },
+    "robust": {
+      "label": "Operationally Robust",
+      "description": "More generous circulation and higher flexibility for change over time.",
+      "wall_thickness_mm": 200,
+      "corridor_width_mm": 1800,
+      "bay_module_mm": 7500,
+      "target_position": 0.8
+    },
+    "cost": {
+      "label": "Cost Optimized",
+      "description": "Lower area target with hard constraints and serviceability preserved.",
+      "wall_thickness_mm": 150,
+      "corridor_width_mm": 1500,
+      "bay_module_mm": 6000,
+      "target_position": 0.2
+    }
+  },
+  "workflow_pairs": [
+    {
+      "from": ["reception"],
+      "to": ["meeting", "conference"],
+      "weight": 2.0,
+      "max_distance_mm": 12000
+    },
+    {
+      "from": ["open plan", "workspace", "workstation"],
+      "to": ["conference", "meeting"],
+      "weight": 2.0,
+      "max_distance_mm": 18000
+    },
+    {
+      "from": ["open plan", "workspace", "workstation"],
+      "to": ["breakout", "pantry", "cafe"],
+      "weight": 1.5,
+      "max_distance_mm": 16000
+    },
+    {
+      "from": ["it", "support", "server"],
+      "to": ["open plan", "workspace", "workstation"],
+      "weight": 1.0,
+      "max_distance_mm": 20000
+    }
+  ],
+  "behavior_scenarios": [
+    {
+      "name": "Shift Change",
+      "from": ["entrance", "reception"],
+      "to": ["open plan", "workspace", "workstation"],
+      "max_distance_mm": 18000
+    },
+    {
+      "name": "Meeting Traffic",
+      "from": ["open plan", "workspace", "workstation"],
+      "to": ["conference", "meeting"],
+      "max_distance_mm": 18000
+    }
+  ],
+  "room_priors": [
+    {
+      "keywords": ["open plan", "workspace", "workstation"],
+      "zone": "work",
+      "type": "parent",
+      "legal_min_area_sqm": 40,
+      "optimal_area_sqm": [60, 120],
+      "min_width_mm": 6000,
+      "min_height_mm": 9000,
+      "daylight_priority": true,
+      "sqm_per_person": 6
+    },
+    {
+      "keywords": ["private office", "director", "manager cabin", "cabin"],
+      "zone": "work",
+      "type": "parent",
+      "legal_min_area_sqm": 8,
+      "optimal_area_sqm": [10, 16],
+      "min_width_mm": 3000,
+      "min_height_mm": 3200,
+      "daylight_priority": true,
+      "sqm_per_person": 8
+    },
+    {
+      "keywords": ["conference", "meeting room", "board room"],
+      "zone": "work",
+      "type": "parent",
+      "legal_min_area_sqm": 16,
+      "optimal_area_sqm": [18, 30],
+      "min_width_mm": 4200,
+      "min_height_mm": 4500,
+      "daylight_priority": false,
+      "sqm_per_person": 2.5
+    },
+    {
+      "keywords": ["reception", "lobby"],
+      "zone": "public",
+      "type": "parent",
+      "legal_min_area_sqm": 10,
+      "optimal_area_sqm": [12, 20],
+      "min_width_mm": 3200,
+      "min_height_mm": 3600,
+      "daylight_priority": true,
+      "sqm_per_person": 3.5
+    },
+    {
+      "keywords": ["breakout", "pantry", "cafe", "lounge"],
+      "zone": "public",
+      "type": "parent",
+      "legal_min_area_sqm": 10,
+      "optimal_area_sqm": [14, 24],
+      "min_width_mm": 3200,
+      "min_height_mm": 3600,
+      "daylight_priority": true,
+      "sqm_per_person": 4
+    },
+    {
+      "keywords": ["server", "it room", "data"],
+      "zone": "service",
+      "type": "parent",
+      "legal_min_area_sqm": 9,
+      "optimal_area_sqm": [10, 14],
+      "min_width_mm": 3000,
+      "min_height_mm": 3000,
+      "daylight_priority": false,
+      "sqm_per_person": 20
+    },
+    {
+      "keywords": ["phone booth", "focus pod"],
+      "zone": "work",
+      "type": "child",
+      "legal_min_area_sqm": 1.5,
+      "optimal_area_sqm": [1.8, 2.5],
+      "min_width_mm": 1200,
+      "min_height_mm": 1200,
+      "daylight_priority": false,
+      "sqm_per_person": 1
+    },
+    {
+      "keywords": ["restroom", "toilet", "washroom", "wc"],
+      "zone": "service",
+      "type": "parent",
+      "legal_min_area_sqm": 4,
+      "optimal_area_sqm": [5, 9],
+      "min_width_mm": 1800,
+      "min_height_mm": 2500,
+      "daylight_priority": false,
+      "sqm_per_person": 20
+    }
+  ]
+}

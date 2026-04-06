@@ -1,0 +1,194 @@
+{
+  "domain": "hospital",
+  "source_type": "seed_priors",
+  "description": "Seed functional priors for deterministic hospital optimization. Extend with measured case studies over time.",
+  "profiles": {
+    "efficient": {
+      "label": "Workflow Efficient",
+      "description": "Tighter but compliant layout tuned for shorter staff travel.",
+      "wall_thickness_mm": 200,
+      "corridor_width_mm": 2400,
+      "bay_module_mm": 6000,
+      "target_position": 0.45
+    },
+    "robust": {
+      "label": "Operationally Robust",
+      "description": "Wider circulation and more room slack for resilient operations.",
+      "wall_thickness_mm": 250,
+      "corridor_width_mm": 3000,
+      "bay_module_mm": 6000,
+      "target_position": 0.8
+    },
+    "cost": {
+      "label": "Cost Optimized",
+      "description": "Closer to the lower end of functional ranges while keeping hard constraints.",
+      "wall_thickness_mm": 200,
+      "corridor_width_mm": 2400,
+      "bay_module_mm": 6000,
+      "target_position": 0.2
+    }
+  },
+  "workflow_pairs": [
+    {
+      "from": ["reception", "waiting"],
+      "to": ["opd", "consultation", "exam"],
+      "weight": 2.0,
+      "max_distance_mm": 18000
+    },
+    {
+      "from": ["emergency"],
+      "to": ["icu", "critical care"],
+      "weight": 3.0,
+      "max_distance_mm": 12000
+    },
+    {
+      "from": ["icu", "patient room", "ward"],
+      "to": ["clean utility", "nurse station"],
+      "weight": 2.5,
+      "max_distance_mm": 15000
+    },
+    {
+      "from": ["ot", "operating", "theatre"],
+      "to": ["scrub", "anesthesia", "sterile"],
+      "weight": 2.0,
+      "max_distance_mm": 8000
+    }
+  ],
+  "behavior_scenarios": [
+    {
+      "name": "Emergency Transfer",
+      "from": ["emergency"],
+      "to": ["icu", "ot", "operating"],
+      "max_distance_mm": 14000
+    },
+    {
+      "name": "Clinical Support",
+      "from": ["patient room", "ward", "icu"],
+      "to": ["clean utility", "nurse station"],
+      "max_distance_mm": 16000
+    }
+  ],
+  "room_priors": [
+    {
+      "keywords": ["patient room", "ward"],
+      "zone": "clinical",
+      "type": "parent",
+      "legal_min_area_sqm": 18,
+      "optimal_area_sqm": [20, 28],
+      "min_width_mm": 3600,
+      "min_height_mm": 4800,
+      "daylight_priority": true,
+      "sqm_per_person": 10
+    },
+    {
+      "keywords": ["icu"],
+      "zone": "clinical",
+      "type": "parent",
+      "legal_min_area_sqm": 22,
+      "optimal_area_sqm": [25, 35],
+      "min_width_mm": 4200,
+      "min_height_mm": 5400,
+      "daylight_priority": true,
+      "sqm_per_person": 12
+    },
+    {
+      "keywords": ["emergency"],
+      "zone": "clinical",
+      "type": "parent",
+      "legal_min_area_sqm": 30,
+      "optimal_area_sqm": [36, 48],
+      "min_width_mm": 6000,
+      "min_height_mm": 6000,
+      "daylight_priority": false,
+      "sqm_per_person": 8
+    },
+    {
+      "keywords": ["opd", "consultation", "exam"],
+      "zone": "clinical",
+      "type": "parent",
+      "legal_min_area_sqm": 12,
+      "optimal_area_sqm": [14, 18],
+      "min_width_mm": 3000,
+      "min_height_mm": 3600,
+      "daylight_priority": true,
+      "sqm_per_person": 8
+    },
+    {
+      "keywords": ["ot", "operating", "theatre", "theater"],
+      "zone": "clinical",
+      "type": "parent",
+      "legal_min_area_sqm": 55,
+      "optimal_area_sqm": [60, 70],
+      "min_width_mm": 6500,
+      "min_height_mm": 9000,
+      "daylight_priority": false,
+      "sqm_per_person": 15
+    },
+    {
+      "keywords": ["nurse station"],
+      "zone": "clinical",
+      "type": "parent",
+      "legal_min_area_sqm": 12,
+      "optimal_area_sqm": [16, 24],
+      "min_width_mm": 3500,
+      "min_height_mm": 3500,
+      "daylight_priority": false,
+      "sqm_per_person": 8
+    },
+    {
+      "keywords": ["waiting", "reception"],
+      "zone": "public",
+      "type": "parent",
+      "legal_min_area_sqm": 16,
+      "optimal_area_sqm": [20, 40],
+      "min_width_mm": 4000,
+      "min_height_mm": 4000,
+      "daylight_priority": true,
+      "sqm_per_person": 2.5
+    },
+    {
+      "keywords": ["clean utility", "clean supply", "sterile"],
+      "zone": "clinical",
+      "type": "parent",
+      "legal_min_area_sqm": 10,
+      "optimal_area_sqm": [12, 18],
+      "min_width_mm": 3000,
+      "min_height_mm": 3600,
+      "daylight_priority": false,
+      "sqm_per_person": 20
+    },
+    {
+      "keywords": ["dirty utility", "soiled utility", "sluice"],
+      "zone": "service",
+      "type": "parent",
+      "legal_min_area_sqm": 8,
+      "optimal_area_sqm": [10, 14],
+      "min_width_mm": 2500,
+      "min_height_mm": 3200,
+      "daylight_priority": false,
+      "sqm_per_person": 20
+    },
+    {
+      "keywords": ["scrub", "anesthesia", "anteroom", "vestibule"],
+      "zone": "clinical",
+      "type": "child",
+      "legal_min_area_sqm": 4,
+      "optimal_area_sqm": [6, 10],
+      "min_width_mm": 1800,
+      "min_height_mm": 2400,
+      "daylight_priority": false,
+      "sqm_per_person": 20
+    },
+    {
+      "keywords": ["bathroom", "toilet", "washroom", "wc"],
+      "zone": "service",
+      "type": "child",
+      "legal_min_area_sqm": 3,
+      "optimal_area_sqm": [3.5, 5],
+      "min_width_mm": 1500,
+      "min_height_mm": 1800,
+      "daylight_priority": false,
+      "sqm_per_person": 20
+    }
+  ]
+}

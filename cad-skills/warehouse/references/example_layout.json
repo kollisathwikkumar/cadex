@@ -1,0 +1,38 @@
+{
+  "project_name": "Logistics Warehouse",
+  "design_type": "warehouse",
+  "clearance": 3000,
+  "wall_thickness": 200,
+  "total_width": 50000,
+  "total_depth": 30000,
+  "floors": [
+    {
+      "floor_number": 0,
+      "floor_name": "Warehouse Floor",
+      "height_mm": 8000,
+      "offset_y": 0,
+      "rooms": [
+        { "name": "Loading Dock",   "x": 0,     "y": 0,     "width": 8000,  "height": 12000 },
+        { "name": "Staging Area",   "x": 11000, "y": 0,     "width": 10000, "height": 10000 },
+        { "name": "Storage Zone A", "x": 24000, "y": 0,     "width": 12000, "height": 13000 },
+        { "name": "Storage Zone B", "x": 39000, "y": 0,     "width": 11000, "height": 13000 },
+        { "name": "Packing Zone",   "x": 0,     "y": 15000, "width": 12000, "height": 10000 },
+        { "name": "Dispatch Area",  "x": 15000, "y": 13000, "width": 10000, "height": 8000 },
+        { "name": "Quality Check",  "x": 15000, "y": 24000, "width": 8000,  "height": 6000 },
+        { "name": "Office",         "x": 39000, "y": 16000, "width": 6000,  "height": 5000 },
+        { "name": "Break Room",     "x": 39000, "y": 24000, "width": 5000,  "height": 5000 },
+        { "name": "Restroom",       "x": 45000, "y": 16000, "width": 5000,  "height": 5000 }
+      ],
+      "doors": [
+        { "room": "Loading Dock",  "wall": "south", "offset": 2000, "width": 4000 },
+        { "room": "Office",        "wall": "west",  "offset": 1500, "width": 900 },
+        { "room": "Break Room",    "wall": "west",  "offset": 1500, "width": 900 },
+        { "room": "Restroom",      "wall": "west",  "offset": 1500, "width": 900 }
+      ],
+      "windows": [
+        { "room": "Office",     "wall": "east", "offset": 1500, "width": 2000 },
+        { "room": "Break Room", "wall": "east", "offset": 1000, "width": 1500 }
+      ]
+    }
+  ]
+}

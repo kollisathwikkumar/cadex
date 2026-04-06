@@ -16,7 +16,7 @@ if errorlevel 1 (
 )
 
 echo Building CadxPlugin.dll ...
-dotnet build "%~dp0CadxPlugin.csproj" -c Release -o "%~dp0..\build"
+dotnet build "%~dp0CadxPlugin.csproj" -c Release -o "%~dp0..\build5"
 
 if errorlevel 1 (
     echo.
@@ -30,12 +30,12 @@ echo ============================================
 echo   BUILD SUCCESSFUL!
 echo ============================================
 echo.
-echo Output: ..\build\CadxPlugin.dll
+echo Output: ..\build5\CadxPlugin.dll
 echo.
 echo TO LOAD IN AUTOCAD:
 echo   1. Open AutoCAD 2026
 echo   2. Type NETLOAD in the command line
-echo   3. Browse to: %~dp0..\build\CadxPlugin.dll
+echo   3. Browse to: %~dp0..\build5\CadxPlugin.dll
 echo   4. Type CADXPANEL to open the AI sidebar
 echo.
 echo TO AUTO-LOAD ON STARTUP:

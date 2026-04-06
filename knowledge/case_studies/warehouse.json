@@ -1,0 +1,133 @@
+{
+  "domain": "warehouse",
+  "source_type": "seed_priors",
+  "description": "Seed functional priors for deterministic warehouse optimization. Extend with measured case studies over time.",
+  "profiles": {
+    "efficient": {
+      "label": "Workflow Efficient",
+      "description": "Short dock-to-storage movement with direct operational sequencing.",
+      "wall_thickness_mm": 200,
+      "corridor_width_mm": 3000,
+      "bay_module_mm": 9000,
+      "target_position": 0.45
+    },
+    "robust": {
+      "label": "Operationally Robust",
+      "description": "More aisle slack and staging capacity for peak operations.",
+      "wall_thickness_mm": 250,
+      "corridor_width_mm": 3600,
+      "bay_module_mm": 9000,
+      "target_position": 0.8
+    },
+    "cost": {
+      "label": "Cost Optimized",
+      "description": "Lean storage shell tuned toward the lower functional range.",
+      "wall_thickness_mm": 200,
+      "corridor_width_mm": 3000,
+      "bay_module_mm": 9000,
+      "target_position": 0.2
+    }
+  },
+  "workflow_pairs": [
+    {
+      "from": ["receiving", "loading dock", "dock"],
+      "to": ["staging", "storage", "rack"],
+      "weight": 3.0,
+      "max_distance_mm": 24000
+    },
+    {
+      "from": ["storage", "rack"],
+      "to": ["dispatch", "shipping"],
+      "weight": 3.0,
+      "max_distance_mm": 26000
+    },
+    {
+      "from": ["warehouse", "storage", "staging"],
+      "to": ["office"],
+      "weight": 1.0,
+      "max_distance_mm": 30000
+    }
+  ],
+  "behavior_scenarios": [
+    {
+      "name": "Inbound Flow",
+      "from": ["receiving", "loading dock", "dock"],
+      "to": ["storage", "rack", "staging"],
+      "max_distance_mm": 24000
+    },
+    {
+      "name": "Outbound Flow",
+      "from": ["storage", "rack", "staging"],
+      "to": ["dispatch", "shipping", "loading dock"],
+      "max_distance_mm": 26000
+    }
+  ],
+  "room_priors": [
+    {
+      "keywords": ["warehouse", "storage", "rack", "bulk"],
+      "zone": "storage",
+      "type": "parent",
+      "legal_min_area_sqm": 180,
+      "optimal_area_sqm": [240, 600],
+      "min_width_mm": 12000,
+      "min_height_mm": 18000,
+      "daylight_priority": false,
+      "sqm_per_person": 40
+    },
+    {
+      "keywords": ["receiving", "dispatch", "shipping", "staging"],
+      "zone": "storage",
+      "type": "parent",
+      "legal_min_area_sqm": 45,
+      "optimal_area_sqm": [60, 150],
+      "min_width_mm": 6000,
+      "min_height_mm": 9000,
+      "daylight_priority": false,
+      "sqm_per_person": 20
+    },
+    {
+      "keywords": ["loading dock", "dock"],
+      "zone": "storage",
+      "type": "parent",
+      "legal_min_area_sqm": 36,
+      "optimal_area_sqm": [40, 90],
+      "min_width_mm": 3600,
+      "min_height_mm": 9000,
+      "daylight_priority": false,
+      "sqm_per_person": 20
+    },
+    {
+      "keywords": ["cold storage"],
+      "zone": "storage",
+      "type": "parent",
+      "legal_min_area_sqm": 40,
+      "optimal_area_sqm": [60, 150],
+      "min_width_mm": 6000,
+      "min_height_mm": 9000,
+      "daylight_priority": false,
+      "sqm_per_person": 25
+    },
+    {
+      "keywords": ["office", "admin"],
+      "zone": "work",
+      "type": "child",
+      "legal_min_area_sqm": 12,
+      "optimal_area_sqm": [18, 45],
+      "min_width_mm": 3600,
+      "min_height_mm": 4500,
+      "daylight_priority": true,
+      "sqm_per_person": 8
+    },
+    {
+      "keywords": ["restroom", "toilet", "washroom", "wc"],
+      "zone": "service",
+      "type": "child",
+      "legal_min_area_sqm": 4,
+      "optimal_area_sqm": [5, 10],
+      "min_width_mm": 1800,
+      "min_height_mm": 2500,
+      "daylight_priority": false,
+      "sqm_per_person": 20
+    }
+  ]
+}

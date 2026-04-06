@@ -1,0 +1,41 @@
+{
+  "project_name": "2BHK House - 30x40 Plot",
+  "wall_thickness": 150,
+  "total_width": 9000,
+  "total_depth": 12000,
+  "floors": [
+    {
+      "floor_number": 0,
+      "floor_name": "Ground Floor",
+      "height_mm": 3200,
+      "offset_y": 0,
+      "rooms": [
+        { "name": "Living Room",   "x": 0,    "y": 0,    "width": 4500, "height": 4500 },
+        { "name": "Kitchen",       "x": 4650, "y": 0,    "width": 4350, "height": 3000 },
+        { "name": "Dining",        "x": 4650, "y": 3150, "width": 4350, "height": 3000 },
+        { "name": "Bedroom 1",     "x": 0,    "y": 4650, "width": 4500, "height": 3600 },
+        { "name": "Bedroom 2",     "x": 4650, "y": 6300, "width": 4350, "height": 3600 },
+        { "name": "Bathroom 1",    "x": 0,    "y": 8400, "width": 2000, "height": 2000 },
+        { "name": "Bathroom 2",    "x": 2150, "y": 8400, "width": 2000, "height": 2000 },
+        { "name": "Corridor",      "x": 0,    "y": 10550,"width": 9000, "height": 1450 }
+      ],
+      "doors": [
+        { "room": "Living Room",  "wall": "south", "offset": 1500, "width": 1200 },
+        { "room": "Kitchen",      "wall": "west",  "offset": 1000, "width": 900 },
+        { "room": "Dining",       "wall": "west",  "offset": 1000, "width": 900 },
+        { "room": "Bedroom 1",    "wall": "south", "offset": 1500, "width": 900 },
+        { "room": "Bedroom 2",    "wall": "west",  "offset": 1500, "width": 900 },
+        { "room": "Bathroom 1",   "wall": "south", "offset": 500,  "width": 750 },
+        { "room": "Bathroom 2",   "wall": "south", "offset": 500,  "width": 750 }
+      ],
+      "windows": [
+        { "room": "Living Room",  "wall": "west",  "offset": 1500, "width": 1500 },
+        { "room": "Kitchen",      "wall": "north", "offset": 1500, "width": 1200 },
+        { "room": "Bedroom 1",    "wall": "west",  "offset": 1200, "width": 1200 },
+        { "room": "Bedroom 2",    "wall": "east",  "offset": 1200, "width": 1200 },
+        { "room": "Bathroom 1",   "wall": "west",  "offset": 600,  "width": 600  },
+        { "room": "Bathroom 2",   "wall": "west",  "offset": 600,  "width": 600  }
+      ]
+    }
+  ]
+}

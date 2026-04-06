@@ -1,0 +1,34 @@
+{
+  "project_name": "Basement Parking – 30 Cars",
+  "design_type": "parking",
+  "clearance": 300,
+  "wall_thickness": 200,
+  "total_width": 30000,
+  "total_depth": 24000,
+  "floors": [
+    {
+      "floor_number": -1,
+      "floor_name": "Basement Level 1",
+      "height_mm": 3000,
+      "offset_y": 0,
+      "rooms": [
+        { "name": "Entry Ramp",       "x": 0,     "y": 0,     "width": 4000, "height": 12000 },
+        { "name": "Security Booth",   "x": 0,     "y": 12200, "width": 2500, "height": 2500 },
+        { "name": "Driving Aisle",    "x": 4200,  "y": 0,     "width": 6000, "height": 24000 },
+        { "name": "Parking Row A",    "x": 10200, "y": 0,     "width": 5400, "height": 24000, "_note": "9 bays each 2700 wide" },
+        { "name": "Driving Aisle 2",  "x": 15800, "y": 0,     "width": 6000, "height": 24000 },
+        { "name": "Parking Row B",    "x": 21800, "y": 0,     "width": 5400, "height": 24000, "_note": "9 bays each 2700 wide" },
+        { "name": "Disabled Bay 1",   "x": 10200, "y": 0,     "width": 3600, "height": 5400 },
+        { "name": "EV Charging 1",    "x": 10200, "y": 5700,  "width": 2700, "height": 5400 },
+        { "name": "Staircase",        "x": 27200, "y": 0,     "width": 2800, "height": 3500 },
+        { "name": "Elevator Lobby",   "x": 27200, "y": 3700,  "width": 2800, "height": 4000 }
+      ],
+      "doors": [
+        { "room": "Security Booth", "wall": "east",  "offset": 800, "width": 900 },
+        { "room": "Staircase",      "wall": "west",  "offset": 1000,"width": 1000 },
+        { "room": "Elevator Lobby", "wall": "west",  "offset": 1200,"width": 1200 }
+      ],
+      "windows": []
+    }
+  ]
+}

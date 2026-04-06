@@ -1,0 +1,45 @@
+{
+  "project_name": "Small Hospital Ground Floor",
+  "design_type": "hospital",
+  "clearance": 200,
+  "wall_thickness": 200,
+  "total_width": 24000,
+  "total_depth": 18000,
+  "floors": [
+    {
+      "floor_number": 0,
+      "floor_name": "Ground Floor",
+      "height_mm": 3600,
+      "offset_y": 0,
+      "rooms": [
+        { "name": "Reception",          "x": 0,     "y": 0,     "width": 4000, "height": 4000 },
+        { "name": "Waiting Area",       "x": 4200,  "y": 0,     "width": 6000, "height": 5000 },
+        { "name": "Emergency Room",     "x": 10400, "y": 0,     "width": 6000, "height": 7000 },
+        { "name": "OPD",                "x": 16600, "y": 0,     "width": 7400, "height": 6000 },
+        { "name": "Consultation Room 1","x": 0,     "y": 4200,  "width": 3500, "height": 4000 },
+        { "name": "Consultation Room 2","x": 3700,  "y": 5200,  "width": 3500, "height": 4000 },
+        { "name": "Pharmacy",           "x": 7400,  "y": 5200,  "width": 3500, "height": 3000 },
+        { "name": "Diagnostic Lab",     "x": 16600, "y": 6200,  "width": 4000, "height": 5000 },
+        { "name": "X-ray Room",         "x": 20800, "y": 6200,  "width": 3200, "height": 5000 },
+        { "name": "Nursing Station",    "x": 10400, "y": 7200,  "width": 3000, "height": 3500 },
+        { "name": "ICU",                "x": 13600, "y": 7200,  "width": 7000, "height": 6000 },
+        { "name": "Admin Office",       "x": 0,     "y": 11000, "width": 4000, "height": 4000 },
+        { "name": "Restroom",           "x": 4200,  "y": 11000, "width": 3000, "height": 3000 },
+        { "name": "Storage",            "x": 7400,  "y": 11000, "width": 2800, "height": 3000 }
+      ],
+      "doors": [
+        { "room": "Reception",          "wall": "south", "offset": 1200, "width": 1200 },
+        { "room": "Waiting Area",       "wall": "south", "offset": 2000, "width": 1500 },
+        { "room": "Emergency Room",     "wall": "south", "offset": 2000, "width": 1500 },
+        { "room": "Consultation Room 1","wall": "east",  "offset": 1200, "width": 1000 },
+        { "room": "Consultation Room 2","wall": "east",  "offset": 1200, "width": 1000 },
+        { "room": "Pharmacy",           "wall": "west",  "offset": 1000, "width": 1000 },
+        { "room": "ICU",                "wall": "west",  "offset": 2000, "width": 1500 }
+      ],
+      "windows": [
+        { "room": "Admin Office",       "wall": "west",  "offset": 1000, "width": 1500 },
+        { "room": "Consultation Room 1","wall": "west",  "offset": 1000, "width": 1200 }
+      ]
+    }
+  ]
+}

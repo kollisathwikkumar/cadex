@@ -78,6 +78,8 @@ class CadxPanel(tk.Tk):
         self.iconname("CADX")
 
         self._issues = []
+        self._current_plan = {}
+        self._design_options = []
         self._build_ui()
         self._check_status()
         self._auto_status()
@@ -138,6 +140,31 @@ class CadxPanel(tk.Tk):
                        ).grid(row=1, column=1, padx=3, pady=3, sticky="ew")
 
         tk.Frame(self, bg=BORDER, height=1).pack(fill="x")
+
+        self.option_section = tk.Frame(self, bg=BG, padx=8, pady=8)
+        self.option_section.pack(fill="x")
+        self.option_title = tk.Label(
+            self.option_section,
+            text="Constraint-Scored Options",
+            bg=BG,
+            fg=TEXT_WHITE,
+            font=("Segoe UI", 9, "bold"),
+            anchor="w",
+        )
+        self.option_title.pack(fill="x")
+        self.option_hint = tk.Label(
+            self.option_section,
+            text="Generate a hospital, office, or warehouse plan to compare efficient, robust, and cost options.",
+            bg=BG,
+            fg=TEXT_DIM,
+            font=("Segoe UI", 8),
+            justify="left",
+            anchor="w",
+            wraplength=PANEL_WIDTH - 36,
+        )
+        self.option_hint.pack(fill="x", pady=(3, 6))
+        self.option_buttons = tk.Frame(self.option_section, bg=BG)
+        self.option_buttons.pack(fill="x")
 
         # ─── Validation Summary Bar ───
         self.val_bar = tk.Frame(self, bg=BG2, padx=8, pady=6)
@@ -272,6 +299,128 @@ class CadxPanel(tk.Tk):
         self.chat.config(state="disabled")
         self.chat.see("end")
 
+    def _summarize_plan(self, plan, heading, redraw_hint):
+        floors = plan.get("floors", [])
+        rooms = sum(len(f.get("rooms", [])) for f in floors)
+        name = plan.get("project_name", "Custom Design")
+        selected = plan.get("selected_option", {})
+        semantic_lines = self._semantic_summary_lines(plan)
+        option_line = ""
+        if selected:
+            score = selected.get("composite_score", 0)
+            option_line = (
+                f"  ? Option: {selected.get('label', selected.get('option_id', 'Selected'))} "
+                f"(score {score:.0f})\n"
+            )
+        return (
+            f"{heading}: {name}\n\n"
+            f"  ? Floors: {len(floors)}\n"
+            f"  ? Rooms: {rooms}\n"
+            f"{option_line}"
+            f"  ? Size: {plan.get('total_width', 0)}mm ? {plan.get('total_depth', 0)}mm\n\n"
+            f"{semantic_lines}"
+            f"{redraw_hint}"
+        )
+
+    def _semantic_summary_lines(self, plan):
+        validation_summary = plan.get("validation_summary", {})
+        conceptual = validation_summary.get("conceptual", {})
+        preflight = plan.get("conceptual_preflight", {})
+        total_preflight = preflight.get("total_checks", 0)
+        total_conceptual = conceptual.get("total_checks", 0)
+        if not total_preflight and not total_conceptual:
+            return ""
+
+        lines = [
+            "  ? Semantic checks:",
+            f"    - Preflight {preflight.get('passed', 0)}/{total_preflight or 0}",
+            f"    - Conceptual {conceptual.get('passed', 0)}/{total_conceptual or 0}",
+            f"    - Validation score {validation_summary.get('score', 0):.0f}",
+        ]
+
+        failed_checks = conceptual.get("failed_checks", [])
+        if failed_checks:
+            names = ", ".join(
+                check.get("name", check.get("id", "semantic rule"))
+                for check in failed_checks[:3]
+            )
+            lines.append(f"    - Needs attention: {names}")
+        elif total_conceptual:
+            lines.append("    - Status: semantic validation passed")
+
+        actions = preflight.get("actions", [])
+        if actions:
+            lines.append(f"    - Pre-geometry action: {actions[0]}")
+
+        return "\n".join(lines) + "\n\n"
+
+    def _set_current_plan(self, plan):
+        self._current_plan = plan or {}
+        self._design_options = list(self._current_plan.get("generated_options", []))
+        self._render_option_buttons()
+
+    def _render_option_buttons(self):
+        for child in self.option_buttons.winfo_children():
+            child.destroy()
+
+        if not self._design_options:
+            self.option_hint.config(
+                text="Generate a hospital, office, or warehouse plan to compare efficient, robust, and cost options."
+            )
+            return
+
+        selected = self._current_plan.get("selected_option", {})
+        selected_label = selected.get("label", selected.get("option_id", "Selected option"))
+        selected_semantic = self._option_semantic_text(selected)
+        semantic_hint = f" Semantic status: {selected_semantic}." if selected_semantic else ""
+        self.option_hint.config(
+            text=f"Current option: {selected_label}.{semantic_hint} Click a button below to redraw a different alternative."
+        )
+
+        for idx, option in enumerate(self._design_options):
+            score = option.get("composite_score", 0)
+            flags = []
+            if option.get("selected"):
+                flags.append("selected")
+            if option.get("pareto_optimal"):
+                flags.append("pareto")
+            suffix = f" [{', '.join(flags)}]" if flags else ""
+            label = option.get("label", option.get("option_id", "Option"))
+            button_text = f"{label}\nScore {score:.0f}{suffix}"
+            semantic_line = self._option_semantic_text(option)
+            if semantic_line:
+                button_text += f"\n{semantic_line}"
+            is_selected = option.get("selected", False)
+            btn = tk.Button(
+                self.option_buttons,
+                text=button_text,
+                bg=ACCENT if is_selected else BG3,
+                fg="white" if is_selected else TEXT,
+                font=("Segoe UI", 9),
+                relief="flat",
+                borderwidth=0,
+                cursor="hand2",
+                pady=8,
+                command=lambda oid=option.get("option_id", ""): self._apply_option(oid),
+                activebackground=ACCENT_HOVER if is_selected else BG_INPUT,
+                activeforeground="white",
+                justify="center",
+                wraplength=110,
+            )
+            btn.grid(row=0, column=idx, padx=3, sticky="ew")
+            self.option_buttons.columnconfigure(idx, weight=1)
+
+    def _option_semantic_text(self, option):
+        validation = option.get("validation", {})
+        conceptual = validation.get("conceptual", {})
+        total = conceptual.get("total_checks", 0)
+        if not total:
+            return ""
+        failed = conceptual.get("failed", 0)
+        if failed:
+            return f"Semantic {conceptual.get('passed', 0)}/{total} ({failed} fail)"
+        return f"Semantic {conceptual.get('passed', 0)}/{total}"
+
     def _show_val_bar(self, summary):
         c = summary.get("critical", 0)
         w = summary.get("warning", 0)
@@ -352,6 +501,20 @@ class CadxPanel(tk.Tk):
         self.input_entry.insert(0, "design me a 3 floor duplex house")
         self.input_entry.focus_set()
 
+    def _apply_option(self, option_id):
+        if not option_id:
+            return
+        option = next((opt for opt in self._design_options if opt.get("option_id") == option_id), {})
+        label = option.get("label", option_id)
+        self._add_user_msg(f"Apply the {label} option")
+        self._add_status("? Applying selected option...", "dim")
+
+        def task():
+            d = api_call("/select-option", "POST", {"option_id": option_id})
+            self.after(0, lambda: self._on_option_done(d))
+
+        self._run_async(task)
+
     def _do_report(self):
         self._add_user_msg("Generate validation report")
         self._add_status("⏳ Generating report...", "dim")
@@ -398,19 +561,27 @@ class CadxPanel(tk.Tk):
 
     def _on_design_done(self, d):
         if d.get("error"):
-            self._add_status(f"❌ {d['error']}", "error")
+            self._add_status(f"? {d['error']}", "error")
             return
         plan = d.get("plan", {})
-        floors = plan.get("floors", [])
-        rooms = sum(len(f.get("rooms", [])) for f in floors)
-        name = plan.get("project_name", "Custom Design")
-        self._add_ai_msg(
-            f"✅ Design Generated: {name}\n\n"
-            f"  • Floors: {len(floors)}\n"
-            f"  • Rooms: {rooms}\n"
-            f"  • Size: {plan.get('total_width', 0)}mm × {plan.get('total_depth', 0)}mm\n\n"
+        self._set_current_plan(plan)
+        self._add_ai_msg(self._summarize_plan(
+            plan,
+            "? Design Generated",
             "Switch to AutoCAD and type ZOOM E to view the drawing."
-        )
+        ))
+
+    def _on_option_done(self, d):
+        if d.get("error"):
+            self._add_status(f"? {d['error']}", "error")
+            return
+        plan = d.get("plan", {})
+        self._set_current_plan(plan)
+        self._add_ai_msg(self._summarize_plan(
+            plan,
+            "? Option Applied",
+            "The selected alternative has been redrawn in AutoCAD."
+        ))
 
     def _on_chat_done(self, d):
         if d.get("error"):

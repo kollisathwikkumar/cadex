@@ -1,0 +1,43 @@
+{
+  "project_name": "IT Office - 50x40 Plot",
+  "design_type": "office",
+  "clearance": 150,
+  "wall_thickness": 150,
+  "total_width": 15000,
+  "total_depth": 12000,
+  "floors": [
+    {
+      "floor_number": 0,
+      "floor_name": "Office Floor",
+      "height_mm": 3200,
+      "offset_y": 0,
+      "rooms": [
+        { "name": "Reception",       "x": 0,     "y": 0,    "width": 4000, "height": 3000 },
+        { "name": "Open Workspace",  "x": 4150,  "y": 0,    "width": 7000, "height": 5500 },
+        { "name": "Manager Cabin",   "x": 11300, "y": 0,    "width": 3700, "height": 4000 },
+        { "name": "Conference Room", "x": 0,     "y": 3150, "width": 4000, "height": 4500 },
+        { "name": "Meeting Room",    "x": 11300, "y": 4150, "width": 3700, "height": 3500 },
+        { "name": "Pantry",          "x": 0,     "y": 7800, "width": 3500, "height": 3000 },
+        { "name": "Restroom",        "x": 3650,  "y": 7800, "width": 3000, "height": 3000 },
+        { "name": "Server Room",     "x": 6800,  "y": 7800, "width": 3000, "height": 3000 },
+        { "name": "Corridor",        "x": 4150,  "y": 5650, "width": 7000, "height": 2000 },
+        { "name": "Storage",         "x": 9950,  "y": 7800, "width": 2500, "height": 3000 }
+      ],
+      "doors": [
+        { "room": "Reception",       "wall": "south", "offset": 1200, "width": 1200 },
+        { "room": "Open Workspace",  "wall": "west",  "offset": 2000, "width": 1500 },
+        { "room": "Manager Cabin",   "wall": "west",  "offset": 1500, "width": 900 },
+        { "room": "Conference Room", "wall": "east",  "offset": 1500, "width": 1000 },
+        { "room": "Meeting Room",    "wall": "west",  "offset": 1200, "width": 900 },
+        { "room": "Pantry",          "wall": "east",  "offset": 1000, "width": 900 },
+        { "room": "Restroom",        "wall": "north", "offset": 1000, "width": 900 },
+        { "room": "Server Room",     "wall": "north", "offset": 1000, "width": 900 }
+      ],
+      "windows": [
+        { "room": "Reception",       "wall": "south", "offset": 500,  "width": 1500 },
+        { "room": "Manager Cabin",   "wall": "east",  "offset": 1000, "width": 1500 },
+        { "room": "Conference Room", "wall": "west",  "offset": 1000, "width": 1500 }
+      ]
+    }
+  ]
+}

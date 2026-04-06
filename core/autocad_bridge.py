@@ -2,8 +2,12 @@
 AutoCAD COM Bridge — Connect to AutoCAD 2026 via pyautocad/win32com.
 Provides functions to read entities, send commands, export DXF, and highlight issues.
 
-All COM operations run on a dedicated worker thread to prevent STA apartment
-cross-threading issues that cause zombie proxies (<unknown>.Layers, etc.).
+Uses early binding (EnsureDispatch) to avoid late-binding GetIDsOfNames()
+calls that AutoCAD rejects with RPC_E_CALL_REJECTED (-2147418111), which
+win32com silently converts to <unknown>.Name AttributeError.
+
+All COM operations run on a dedicated worker thread to maintain STA
+apartment affinity for cross-process COM marshalling.
 """
 
 import os
@@ -13,7 +17,12 @@ import functools
 import threading
 import pythoncom
 import win32com.client
+import win32com.client.gencache
+import win32gui
 from typing import Optional
+
+# Error code AutoCAD returns when it's busy
+RPC_E_CALL_REJECTED = -2147418111
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +46,11 @@ class _COMThread:
     def _run(self):
         pythoncom.CoInitialize()
         while True:
-            item = self._q.get()
+            pythoncom.PumpWaitingMessages()
+            try:
+                item = self._q.get(timeout=0.05)
+            except queue.Empty:
+                continue
             if item is None:
                 break
             fn, event, result_box = item
@@ -51,7 +64,6 @@ class _COMThread:
 
     def run(self, fn, timeout: float = 120):
         """Submit *fn* (a zero-arg callable) and block until it completes."""
-        # If we're already on the COM thread, call directly (avoids deadlock)
         if threading.current_thread() is self._thread:
             return fn()
         event = threading.Event()
@@ -64,28 +76,54 @@ class _COMThread:
         return result_box.get("value")
 
 
-def _com_call(max_retries: int = 5, base_delay: float = 0.5):
+def _is_busy_error(exc):
+    """Check if a COM error is RPC_E_CALL_REJECTED (AutoCAD busy)."""
+    if isinstance(exc, pythoncom.com_error):
+        return exc.hresult == RPC_E_CALL_REJECTED or (
+            hasattr(exc, 'args') and len(exc.args) > 0 and exc.args[0] == RPC_E_CALL_REJECTED
+        )
+    return False
+
+
+def _com_call(max_retries: int = 8, base_delay: float = 0.3):
     """Decorator: dispatch a bridge method to the COM thread with retry logic.
 
-    On ``AttributeError`` (zombie proxy) or ``com_error`` the bridge is
-    reconnected and the call retried — all on the same COM thread so the
-    apartment stays consistent.
+    Catches RPC_E_CALL_REJECTED (AutoCAD busy) and retries with exponential
+    backoff.  On first busy error, sends ESC to cancel any pending command.
+    On stale proxy errors, reconnects and retries.
     """
     def decorator(func):
         @functools.wraps(func)
         def wrapper(self_bridge, *args, **kwargs):
             def _work():
                 last_exc = None
+                esc_sent = False
                 for attempt in range(max_retries):
                     try:
                         return func(self_bridge, *args, **kwargs)
                     except pythoncom.com_error as e:
                         last_exc = e
-                        delay = base_delay * (attempt + 1)
-                        print(f"[CADX] COM error in {func.__name__} "
-                              f"(attempt {attempt + 1}/{max_retries}): {e}")
-                        time.sleep(delay)
-                        self_bridge._do_connect()
+                        if _is_busy_error(e):
+                            if not esc_sent:
+                                print(f"[CADX] AutoCAD busy in {func.__name__}, "
+                                      f"sending ESC...")
+                                self_bridge._cancel_pending_command()
+                                esc_sent = True
+                                time.sleep(1.0)
+                            else:
+                                delay = base_delay * (2 ** min(attempt, 4))
+                                print(f"[CADX] AutoCAD still busy in "
+                                      f"{func.__name__} "
+                                      f"(attempt {attempt + 1}/{max_retries}), "
+                                      f"retrying in {delay:.1f}s")
+                                time.sleep(delay)
+                                pythoncom.PumpWaitingMessages()
+                        else:
+                            delay = base_delay * (attempt + 1)
+                            print(f"[CADX] COM error in {func.__name__} "
+                                  f"(attempt {attempt + 1}/{max_retries}): {e}")
+                            time.sleep(delay)
+                            self_bridge._do_connect()
                     except AttributeError as e:
                         last_exc = e
                         delay = base_delay * (attempt + 1)
@@ -123,15 +161,95 @@ class AutoCADBridge:
     # Connection
     # ------------------------------------------------------------------
 
+    def _cancel_pending_command(self):
+        """Send ESC keys to AutoCAD to cancel any pending command.
+
+        When previous drawing commands leave AutoCAD's command line waiting
+        for input, the Document COM interface rejects ALL calls with
+        RPC_E_CALL_REJECTED.  Application-level properties (Name, HWND)
+        still work, so we use app.HWND to focus the window and send ESC.
+        """
+        try:
+            hwnd = self.acad.HWND
+            win32gui.SetForegroundWindow(hwnd)
+            time.sleep(0.3)
+            shell = win32com.client.Dispatch("WScript.Shell")
+            for _ in range(5):
+                shell.SendKeys("{ESC}")
+                time.sleep(0.15)
+            time.sleep(1.0)
+        except Exception as e:
+            print(f"[CADX] _cancel_pending_command: {e}")
+
     def _do_connect(self):
-        """Actual COM connect logic.  MUST run on the COM thread."""
-        self.acad = win32com.client.Dispatch("AutoCAD.Application")
-        self.acad.Visible = True
-        self.doc = self.acad.ActiveDocument
-        # Verify the connection is live (not a zombie proxy)
-        name = self.doc.Name
-        self._drawing_name = name
-        self._connected = True
+        """Actual COM connect logic.  MUST run on the COM thread.
+
+        Uses EnsureDispatch (early binding) instead of Dispatch (late binding).
+        Late binding calls GetIDsOfNames() for every property access, which AutoCAD
+        rejects with RPC_E_CALL_REJECTED when busy — win32com silently converts
+        this to AttributeError('<unknown>.Name'), making it look like a zombie proxy.
+        Early binding uses cached DISPIDs from the type library, bypassing
+        GetIDsOfNames() entirely.
+
+        If the Document interface rejects calls, sends ESC keys to cancel any
+        pending command and retries.
+        """
+        last_err = None
+        esc_sent = False
+
+        for attempt in range(10):
+            try:
+                self.doc = None
+                self.acad = None
+                pythoncom.CoInitialize()
+
+                # Early binding — generates Python wrappers from AutoCAD's type library
+                self.acad = win32com.client.gencache.EnsureDispatch("AutoCAD.Application")
+                self.acad.Visible = True
+
+                # Application-level always works; Document may be blocked
+                self.doc = self.acad.ActiveDocument
+
+                # This is the call that fails when AutoCAD has a pending command
+                name = self.doc.Name
+                self._drawing_name = name
+                self._connected = True
+                print(f"[CADX] Connected to AutoCAD — document: {name}")
+                return
+            except pythoncom.com_error as e:
+                last_err = e
+                if _is_busy_error(e) and not esc_sent:
+                    # Document is busy — cancel any pending command via ESC keys
+                    print(f"[CADX] AutoCAD Document busy (attempt {attempt + 1}/10), "
+                          f"sending ESC to cancel pending command...")
+                    if self.acad:
+                        self._cancel_pending_command()
+                    esc_sent = True
+                    time.sleep(1.0)
+                elif _is_busy_error(e):
+                    delay = 0.5 * (2 ** min(attempt, 4))
+                    print(f"[CADX] AutoCAD still busy (attempt {attempt + 1}/10), "
+                          f"retrying in {delay:.1f}s")
+                    time.sleep(delay)
+                    pythoncom.PumpWaitingMessages()
+                else:
+                    print(f"[CADX] _do_connect attempt {attempt + 1}/10 "
+                          f"COM error: {e}")
+                    time.sleep(1.0 * (attempt + 1))
+                # Keep acad reference alive for ESC key sending
+                if not _is_busy_error(e):
+                    self.doc = None
+                    self.acad = None
+            except Exception as e:
+                last_err = e
+                self.doc = None
+                self.acad = None
+                print(f"[CADX] _do_connect attempt {attempt + 1}/10 failed: {e}")
+                time.sleep(1.0 * (attempt + 1))
+
+        self._connected = False
+        self._drawing_name = None
+        raise RuntimeError(f"Cannot connect to AutoCAD after 10 attempts: {last_err}")
 
     def connect(self) -> bool:
         """Connect to a running AutoCAD instance (dispatched to COM thread)."""
@@ -296,7 +414,7 @@ class AutoCADBridge:
 
     # Design layers used by the generator
     DESIGN_LAYERS = ["WALLS", "DOORS", "WINDOWS", "ROOMS", "TEXT",
-                     "DIMENSIONS", "ZONES", "BOUNDARY", "OPENINGS"]
+                     "DIMENSIONS", "ZONES", "BOUNDARY", "OPENINGS", "PARTITIONS"]
 
     def clear_design_layers(self):
         """Remove all entities on design layers so a new/modified drawing replaces the old one."""

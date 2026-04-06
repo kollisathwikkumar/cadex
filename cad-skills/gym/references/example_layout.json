@@ -1,0 +1,44 @@
+{
+  "project_name": "Fitness Centre",
+  "design_type": "gym",
+  "clearance": 150,
+  "wall_thickness": 150,
+  "total_width": 18000,
+  "total_depth": 15000,
+  "floors": [
+    {
+      "floor_number": 0,
+      "floor_name": "Gym Floor",
+      "height_mm": 3600,
+      "offset_y": 0,
+      "rooms": [
+        { "name": "Reception",       "x": 0,     "y": 0,    "width": 4000, "height": 3500 },
+        { "name": "Supplement Bar",   "x": 4150,  "y": 0,    "width": 3000, "height": 3500 },
+        { "name": "Trainer Office",   "x": 7300,  "y": 0,    "width": 3000, "height": 3500 },
+        { "name": "Storage",          "x": 10450, "y": 0,    "width": 2500, "height": 3500 },
+        { "name": "Toilet",           "x": 13100, "y": 0,    "width": 2500, "height": 3500 },
+        { "name": "Cardio Zone",      "x": 0,     "y": 3650, "width": 7000, "height": 5000 },
+        { "name": "Strength Zone",    "x": 7150,  "y": 3650, "width": 7000, "height": 5000 },
+        { "name": "Free Weights",     "x": 14300, "y": 3650, "width": 3700, "height": 5000 },
+        { "name": "Yoga / Stretch",   "x": 0,     "y": 8800, "width": 5000, "height": 6200 },
+        { "name": "Group Class",      "x": 5150,  "y": 8800, "width": 8000, "height": 6200 },
+        { "name": "Locker Room M",    "x": 13300, "y": 8800, "width": 4700, "height": 3000 },
+        { "name": "Locker Room F",    "x": 13300, "y": 11950,"width": 4700, "height": 3050 }
+      ],
+      "doors": [
+        { "room": "Reception",      "wall": "south",  "offset": 1200, "width": 1500 },
+        { "room": "Cardio Zone",     "wall": "north",  "offset": 2500, "width": 1500 },
+        { "room": "Strength Zone",   "wall": "north",  "offset": 2500, "width": 1200 },
+        { "room": "Yoga / Stretch",  "wall": "north",  "offset": 1500, "width": 1200 },
+        { "room": "Group Class",     "wall": "north",  "offset": 3000, "width": 1500 },
+        { "room": "Locker Room M",   "wall": "west",   "offset": 1000, "width": 900 },
+        { "room": "Locker Room F",   "wall": "west",   "offset": 1000, "width": 900 }
+      ],
+      "windows": [
+        { "room": "Cardio Zone",     "wall": "west",  "offset": 1500, "width": 3000 },
+        { "room": "Yoga / Stretch",  "wall": "west",  "offset": 1500, "width": 2000 },
+        { "room": "Group Class",     "wall": "south", "offset": 2000, "width": 3000 }
+      ]
+    }
+  ]
+}

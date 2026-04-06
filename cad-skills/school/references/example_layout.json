@@ -1,0 +1,44 @@
+{
+  "project_name": "School Building Ground Floor",
+  "design_type": "school",
+  "clearance": 200,
+  "wall_thickness": 200,
+  "total_width": 30000,
+  "total_depth": 15000,
+  "floors": [
+    {
+      "floor_number": 0,
+      "floor_name": "Ground Floor",
+      "height_mm": 3600,
+      "offset_y": 0,
+      "rooms": [
+        { "name": "Reception",        "x": 0,     "y": 0,    "width": 3500, "height": 4000 },
+        { "name": "Principal Office", "x": 3700,  "y": 0,    "width": 4000, "height": 4000 },
+        { "name": "Admin Office",     "x": 7900,  "y": 0,    "width": 4000, "height": 4000 },
+        { "name": "Staff Room",       "x": 12100, "y": 0,    "width": 5000, "height": 4000 },
+        { "name": "Boys Restroom",    "x": 17300, "y": 0,    "width": 3000, "height": 4000 },
+        { "name": "Girls Restroom",   "x": 20500, "y": 0,    "width": 3000, "height": 4000 },
+        { "name": "Store Room",       "x": 23700, "y": 0,    "width": 3000, "height": 4000 },
+        { "name": "Staircase",        "x": 26900, "y": 0,    "width": 3100, "height": 4000 },
+        { "name": "Classroom 1",      "x": 0,     "y": 4200, "width": 7000, "height": 8000 },
+        { "name": "Classroom 2",      "x": 7200,  "y": 4200, "width": 7000, "height": 8000 },
+        { "name": "Classroom 3",      "x": 14400, "y": 4200, "width": 7000, "height": 8000 },
+        { "name": "Library",          "x": 21600, "y": 4200, "width": 8400, "height": 8000 },
+        { "name": "Corridor",         "x": 0,     "y": 12400,"width": 30000,"height": 2400 }
+      ],
+      "doors": [
+        { "room": "Reception",        "wall": "south", "offset": 1000, "width": 1200 },
+        { "room": "Classroom 1",      "wall": "south", "offset": 2500, "width": 1200 },
+        { "room": "Classroom 2",      "wall": "south", "offset": 2500, "width": 1200 },
+        { "room": "Classroom 3",      "wall": "south", "offset": 2500, "width": 1200 },
+        { "room": "Library",          "wall": "south", "offset": 3000, "width": 1500 }
+      ],
+      "windows": [
+        { "room": "Classroom 1",      "wall": "west",  "offset": 2000, "width": 2000 },
+        { "room": "Classroom 2",      "wall": "north", "offset": 2000, "width": 2000 },
+        { "room": "Classroom 3",      "wall": "north", "offset": 2000, "width": 2000 },
+        { "room": "Library",          "wall": "east",  "offset": 2000, "width": 2000 }
+      ]
+    }
+  ]
+}

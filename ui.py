@@ -67,6 +67,8 @@ if "summary" not in st.session_state:
     st.session_state.summary = {}
 if "system_status" not in st.session_state:
     st.session_state.system_status = {}
+if "current_plan" not in st.session_state:
+    st.session_state.current_plan = {}
 
 
 # ------------------------------------------------------------------
@@ -91,6 +93,74 @@ def api_post(endpoint: str, data: dict = None):
         return {"error": "Cannot connect to CADX backend. Is the server running?"}
     except Exception as e:
         return {"error": str(e)}
+
+
+def option_label(option: dict) -> str:
+    label = option.get("label", option.get("option_id", "option"))
+    score = option.get("composite_score", 0)
+    conceptual = option.get("validation", {}).get("conceptual", {})
+    tags = []
+    if option.get("selected"):
+        tags.append("selected")
+    if option.get("pareto_optimal"):
+        tags.append("pareto")
+    if conceptual.get("total_checks"):
+        failed = conceptual.get("failed", 0)
+        if failed:
+            tags.append(f"{failed} semantic fail")
+        else:
+            tags.append(f"semantic {conceptual.get('passed', 0)}/{conceptual.get('total_checks', 0)}")
+    suffix = f" [{' / '.join(tags)}]" if tags else ""
+    return f"{label} - score {score:.0f}{suffix}"
+
+
+def semantic_summary(source: dict) -> dict:
+    if not source:
+        return {"preflight": {}, "validation": {"conceptual": {}}}
+    if source.get("semantic_summary"):
+        return source["semantic_summary"]
+
+    validation_summary = source.get("validation_summary", {})
+    return {
+        "preflight": source.get("conceptual_preflight", {}),
+        "validation": {
+            "score": validation_summary.get("score", 0),
+            "all_pass": validation_summary.get("all_pass", False),
+            "warning_count": validation_summary.get("warning_count", 0),
+            "conceptual": validation_summary.get("conceptual", {}),
+        },
+    }
+
+
+def format_semantic_markdown(source: dict) -> str:
+    summary = semantic_summary(source)
+    preflight = summary.get("preflight", {})
+    validation = summary.get("validation", {})
+    conceptual = validation.get("conceptual", {})
+    if not preflight.get("total_checks") and not conceptual.get("total_checks"):
+        return ""
+
+    lines = [
+        f"- Preflight: **{preflight.get('passed', 0)}/{preflight.get('total_checks', 0)}**",
+        f"- Conceptual validation: **{conceptual.get('passed', 0)}/{conceptual.get('total_checks', 0)}**",
+        f"- Validation score: **{validation.get('score', 0):.0f}**",
+    ]
+
+    failed_checks = conceptual.get("failed_checks", [])
+    if failed_checks:
+        names = ", ".join(
+            check.get("name", check.get("id", "semantic rule"))
+            for check in failed_checks[:3]
+        )
+        lines.append(f"- Needs attention: {names}")
+    elif conceptual.get("total_checks"):
+        lines.append("- Status: semantic validation passed")
+
+    actions = preflight.get("actions", [])
+    if actions:
+        lines.append(f"- Pre-geometry action: {actions[0]}")
+
+    return "\n".join(lines)
 
 
 # ------------------------------------------------------------------
@@ -179,6 +249,56 @@ with st.sidebar:
                 st.error(str(e))
 
 
+    st.divider()
+
+    st.subheader("Design Options")
+    current_plan = st.session_state.current_plan or {}
+    generated_options = current_plan.get("generated_options", [])
+    if generated_options:
+        option_lookup = {option["option_id"]: option for option in generated_options}
+        option_ids = list(option_lookup.keys())
+        selected_id = current_plan.get("selected_option", {}).get("option_id", option_ids[0])
+        if selected_id not in option_ids:
+            selected_id = option_ids[0]
+
+        chosen_option_id = st.radio(
+            "Available alternatives",
+            options=option_ids,
+            index=option_ids.index(selected_id),
+            format_func=lambda option_id: option_label(option_lookup[option_id]),
+            key="sidebar_option_choice",
+        )
+
+        chosen_option = option_lookup[chosen_option_id]
+        performance = chosen_option.get("performance", {})
+        st.caption(
+            f"Workflow {performance.get('workflow_score', 0):.0f} • "
+            f"Behavior {performance.get('behavior_score', 0):.0f} • "
+            f"Cost {performance.get('cost_index', 0):.0f}"
+        )
+        semantic_text = format_semantic_markdown(current_plan)
+        if semantic_text:
+            st.markdown("**Semantic checks**")
+            st.markdown(semantic_text)
+
+        if st.button("Apply Selected Option", use_container_width=True):
+            with st.spinner("Redrawing selected option..."):
+                result = api_post("/select-option", {"option_id": chosen_option_id})
+                if "error" in result:
+                    st.error(result["error"])
+                else:
+                    plan = result.get("plan", {})
+                    st.session_state.current_plan = plan
+                    applied = plan.get("selected_option", {}).get("label", chosen_option_id)
+                    st.session_state.messages.append({
+                        "role": "assistant",
+                        "content": f"Applied **{applied}** and redrew it in AutoCAD.",
+                    })
+                    st.success(f"Applied {applied}")
+    else:
+        st.caption("Generate a hospital, office, or warehouse design to compare scored alternatives here.")
+
+
 # ------------------------------------------------------------------
 # Main content
 # ------------------------------------------------------------------
@@ -216,13 +336,24 @@ with tab1:
                         plan = result.get("plan", {})
                         floors = plan.get("floors", [])
                         room_count = sum(len(f.get("rooms", [])) for f in floors)
+                        selected_option = plan.get("selected_option", {})
+                        option_line = ""
+                        if selected_option:
+                            option_line = (
+                                f"- Selected option: {selected_option.get('label', selected_option.get('option_id', 'Selected'))} "
+                                f"(score {selected_option.get('composite_score', 0):.0f})\n"
+                            )
                         response = (
                             f"✅ Design generated: **{plan.get('project_name', 'Custom Design')}**\n\n"
                             f"- Floors: {len(floors)}\n"
                             f"- Total rooms: {room_count}\n"
+                            f"{option_line}"
                             f"- Dimensions: {plan.get('total_width', 0)}mm × {plan.get('total_depth', 0)}mm\n\n"
                             f"The design has been drawn in AutoCAD. Switch to AutoCAD to see it."
                         )
+                        semantic_text = format_semantic_markdown(plan)
+                        if semantic_text:
+                            response += f"\n\n**Semantic checks**\n{semantic_text}"
             else:
                 with st.spinner("Thinking..."):
                     result = api_post("/chat", {"message": prompt})
