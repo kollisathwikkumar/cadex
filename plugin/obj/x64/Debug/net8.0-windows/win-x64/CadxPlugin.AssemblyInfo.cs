@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CadxPlugin")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e5c237a06504364a58c05d6decda05e0d385c670")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f7a5590bbbc26c66ea41b3d60fa8f29989bae255")]
 [assembly: System.Reflection.AssemblyProductAttribute("CadxPlugin")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CadxPlugin")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
